@@ -14,6 +14,31 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+
+// version.json drives the service worker's skip-the-fetch cache gate for
+// data.js/regions.js — if it's stale (doesn't match the files' real
+// content), the SW will think nothing changed and keep serving OLD data
+// to visitors forever. This is a MUST-FIX, not a flag: exit nonzero.
+function checkVersionJson(root) {
+  const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
+  const versionPath = path.join(root, 'version.json');
+  if (!fs.existsSync(versionPath)) {
+    console.log('\n!!! version.json is MISSING — run `node scripts/gen-version.js` before committing. !!!');
+    return false;
+  }
+  const version = JSON.parse(fs.readFileSync(versionPath, 'utf8'));
+  const realDataHash = sha256(path.join(root, 'data.js'));
+  const realRegionsHash = sha256(path.join(root, 'regions.js'));
+  let stale = [];
+  if (version.dataHash !== realDataHash) stale.push('data.js');
+  if (version.regionsHash !== realRegionsHash) stale.push('regions.js');
+  if (stale.length) {
+    console.log(`\n!!! version.json is STALE for: ${stale.join(', ')} — run \`node scripts/gen-version.js\` before committing, or visitors will keep getting OLD cached data from the service worker. !!!`);
+    return false;
+  }
+  return true;
+}
 
 function loadVars(relPath, ...names) {
   const src = fs.readFileSync(path.join(__dirname, '..', relPath), 'utf8').replace(/\bconst\b/g, 'var');
@@ -83,6 +108,8 @@ for (const [coord, names] of seenCoords) {
   }
 }
 
+const versionOk = checkVersionJson(path.join(__dirname, '..'));
+
 console.log('\n--- Summary ---');
 console.log('Total entries:', RESOURCES.length);
 console.log('Geo flags (point outside its state polygon):', geoFlags);
@@ -90,3 +117,6 @@ console.log('Unknown state codes:', badState);
 console.log('Bad categories:', badCategory);
 console.log('Missing required fields:', missingFields);
 console.log('Possible exact-duplicate entries:', dupeCoords);
+console.log('version.json in sync:', versionOk);
+
+if (!versionOk) process.exit(1);

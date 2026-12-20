@@ -1,7 +1,7 @@
 /* Service worker for offline support — bump CACHE_VERSION on any deploy that
    changes cached files (data.js updates especially) so the activate handler
    purges the old cache instead of stranding visitors on stale data. */
-const CACHE_VERSION = 'uscm-v1';
+const CACHE_VERSION = 'uscm-v2';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const TILE_CACHE = `${CACHE_VERSION}-tiles`;
 
@@ -10,6 +10,7 @@ const SHELL_FILES = [
   './index.html',
   './regions.js',
   './data.js',
+  './version.json',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -17,6 +18,19 @@ const SHELL_FILES = [
   './icon-512-maskable.png',
   './og-image.png',
 ];
+
+/* Files gated by version.json: data.js (~535KB gz) and regions.js (~91KB
+   gz) are large and edited often, but most visits see NO change to them.
+   Blindly no-store-refetching both on every single load (the prior
+   behavior) wastes ~625KB gz per visit even when nothing changed. Instead:
+   fetch the tiny version.json (always no-store, ~100 bytes, so freshness
+   is still guaranteed) and compare its hash against what's already in our
+   OWN Cache Storage (author-controlled, not the browser's implicit HTTP
+   cache — the no-store discipline below for the big files themselves is
+   UNCHANGED and still what actually protects against staleness; this is
+   purely a cheap skip-the-fetch gate layered on top). */
+const VERSIONED_FILES = { './data.js': 'dataHash', './regions.js': 'regionsHash' };
+const VERSION_CACHE_KEY = './__version_cache__';
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -44,7 +58,29 @@ function isTileRequest(url){
 function isShellRequest(url){
   if (url.origin !== self.location.origin) return false;
   const last = url.pathname.split('/').pop();
-  return ['', 'index.html', 'data.js', 'regions.js', 'manifest.json'].includes(last);
+  return ['', 'index.html', 'data.js', 'regions.js', 'manifest.json', 'version.json'].includes(last);
+}
+
+/* Returns the versioned-file key ('./data.js' or './regions.js') if this
+   request is for one of them, else null. */
+function versionedKeyFor(url){
+  const last = '/' + url.pathname.split('/').pop();
+  for (const key of Object.keys(VERSIONED_FILES)) {
+    if (key === '.' + last) return key;
+  }
+  return null;
+}
+
+/* Reads the hash object we last stored for the versioned files, stashed as
+   a synthetic cached Response's JSON body under VERSION_CACHE_KEY. Returns
+   {} if nothing stored yet (first install, or cache was cleared). */
+async function readStoredHashes(cache){
+  const res = await cache.match(VERSION_CACHE_KEY);
+  if (!res) return {};
+  try { return await res.json(); } catch { return {}; }
+}
+async function writeStoredHashes(cache, hashes){
+  await cache.put(VERSION_CACHE_KEY, new Response(JSON.stringify(hashes)));
 }
 
 self.addEventListener('fetch', event => {
@@ -88,6 +124,54 @@ self.addEventListener('fetch', event => {
      fresh (the exact bug already hit and fixed on the sibling
      path-to-freedom-map site's service worker). Falls back to the cached
      copy only when the network is genuinely unreachable. */
+  const versionedKey = versionedKeyFor(url);
+  if (versionedKey){
+    event.respondWith((async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      try {
+        // version.json itself is tiny — always fetch it fresh, no-store,
+        // same freshness guarantee as before. If this fails, fail OPEN
+        // (fall through to a normal full no-store fetch of the big file)
+        // rather than risk ever serving stale data silently.
+        const versionRes = await fetch('./version.json', { cache: 'no-store' });
+        if (!versionRes.ok) throw new Error('version.json fetch not ok');
+        const remoteHashes = await versionRes.json();
+        const remoteHash = remoteHashes[VERSIONED_FILES[versionedKey]];
+        const storedHashes = await readStoredHashes(cache);
+        const cachedCopy = await cache.match(req);
+
+        if (remoteHash && cachedCopy && storedHashes[versionedKey] === remoteHash) {
+          // Hash matches what we already have cached — skip the big fetch.
+          return cachedCopy;
+        }
+
+        // Changed (or no cached copy yet, or hash missing/unreadable):
+        // do the real no-store fetch, exactly as before.
+        const res = await fetch(req, { cache: 'no-store' });
+        if (res && res.ok) {
+          await cache.put(req, res.clone());
+          if (remoteHash) {
+            const updated = Object.assign({}, storedHashes, { [versionedKey]: remoteHash });
+            await writeStoredHashes(cache, updated);
+          }
+        }
+        return res;
+      } catch {
+        // version.json unreachable or malformed — fail open: behave exactly
+        // like the pre-existing no-store strategy, never trust a guess.
+        try {
+          const res = await fetch(req, { cache: 'no-store' });
+          if (res && res.ok) await cache.put(req, res.clone());
+          return res;
+        } catch {
+          const cached = await cache.match(req);
+          return cached || caches.match('./index.html');
+        }
+      }
+    })());
+    return;
+  }
+
   if (isShellRequest(url)){
     event.respondWith(
       fetch(req, { cache: 'no-store' })
