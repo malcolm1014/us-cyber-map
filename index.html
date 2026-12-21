@@ -600,6 +600,7 @@
        was silently covering them on the Map tab. Lift them clear of it. */
     .leaflet-bottom{ margin-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); }
   }
+  .popup .cal-btn{ color:var(--accent); }
 </style>
 </head>
 <body>
@@ -902,6 +903,49 @@ function isMobile(){ return window.matchMedia('(max-width:760px)').matches; }
    needed across page loads (favorites, share-a-pin links) without a data
    migration across all ~5600 entries. */
 function resourceId(r){ return (r.name + "|" + r.city + "|" + r.st).toLowerCase(); }
+
+/* ---- Add-to-calendar: build a minimal all-day VEVENT and download it,
+   entirely client-side (Blob), no library, no backend. Only offered on dated,
+   not-yet-past entries. All-day DTEND is exclusive, so it's the last day + 1. */
+function downloadIcs(r){
+  if (!r.next) return;
+  const start = r.next.replace(/-/g, "");
+  const endInclusive = conEndYMD(r) || r.next;
+  const end = ymd(new Date(parseISO(endInclusive).getTime() + 86400000)).replace(/-/g, "");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const escIcs = s => String(s).replace(/([,;\\])/g, "\\$1").replace(/\r\n|\r|\n/g, "\\n");
+  const uid = resourceId(r).replace(/[^a-z0-9]+/g, "-") + "-" + start + "@us-cyber-map";
+  const desc = [r.when, r.notes, r.url].filter(Boolean).join(" — ");
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//US Cyber Map//EN", "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + stamp,
+    "DTSTART;VALUE=DATE:" + start, "DTEND;VALUE=DATE:" + end,
+    "SUMMARY:" + escIcs(r.name),
+    "LOCATION:" + escIcs(r.address ? r.address + ", " + r.city : r.city),
+    desc ? "DESCRIPTION:" + escIcs(desc) : null,
+    r.url ? "URL:" + r.url : null,
+    "END:VEVENT", "END:VCALENDAR",
+  ].filter(Boolean);
+  /* RFC 5545: content lines max out at 75 octets; continuations start with a space. */
+  const enc = new TextEncoder();
+  const fold = line => {
+    let out = "", n = 0;
+    for (const ch of line){
+      const b = enc.encode(ch).length;
+      if (n + b > 75){ out += "\r\n "; n = 1; }
+      out += ch; n += b;
+    }
+    return out;
+  };
+  const blob = new Blob([lines.map(fold).join("\r\n") + "\r\n"], { type:"text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = (resourceId(r).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event") + ".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 
 /* ============ MAP SETUP ============ */
 const map = L.map('map', { zoomControl:false, preferCanvas:true }).setView([38.5, -96.5], 5);
@@ -1253,6 +1297,7 @@ const markers = RESOURCES.map(r => {
       ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">Website ↗</a>` : ""}
       <a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener" style="margin-left:${r.url ? "10" : "0"}px">Directions ↗</a>
       <button type="button" class="share-btn linklike" style="margin-left:10px">Share ↗</button>
+      ${(r.next && !isPast(r)) ? `<button type="button" class="cal-btn linklike" style="margin-left:10px"><span aria-hidden="true">📅</span> Add to calendar</button>` : ""}
       <div style="margin-top:8px"><a href="${esc(reportUrl)}" target="_blank" rel="noopener" style="font-size:.68rem; opacity:.6"><span aria-hidden="true">⚑</span> Report incorrect info</a></div>
     </div>`, { maxWidth: 320, maxHeight: 420, autoPan: !isMobile() });
   m._data = r;
@@ -1300,6 +1345,9 @@ map.on('popupopen', e => {
     favBtn.innerHTML = on ? '<span aria-hidden="true">★</span> Saved' : '<span aria-hidden="true">☆</span> Save';
     favBtn.onclick = () => toggleFavorite(data, favBtn);
   }
+  const calBtn = el.querySelector('.cal-btn');
+  if (calBtn) calBtn.onclick = () => downloadIcs(data);
+
   const shareBtn = el.querySelector('.share-btn');
   if (shareBtn){
     const label = shareBtn.textContent;
