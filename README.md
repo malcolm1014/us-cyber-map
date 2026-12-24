@@ -45,6 +45,7 @@ statewide anchors are repeated here).
 | `field.js` | The real-world game: GPS check-ins, photos, weekly missions, people, certs and degrees, ciphers, scoreboard. Location, photos and notes never leave the browser |
 | `story.js` | The missing badge mystery (ten cases that teach real skills), career paths, and the electronic badge. Evidence uses only reserved example names and addresses |
 | `signal.js` | The Lost Signal, a mystery whose six clues open with GPS check-ins. The numbers form a landmark's coordinates, so keep that landmark's pin in step |
+| `trips.js` | Road trips: landmarks in driving order, with the cons coming up near them |
 | `data.js` | **The only file you edit** to add/remove/fix resources |
 | `regions.js` | Generated region borders (5 US super-regions from state polygons) |
 | `scripts/make-regions.js` | Regenerates `regions.js` from a `us-states.json` GeoJSON |

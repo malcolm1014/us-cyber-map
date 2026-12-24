@@ -36,7 +36,8 @@ const STYLES = [
   { key:'career', icon:'🚀', name:'Career jumper', line:'Certifications, hiring, startups', topics:['hiring', 'policy'], re:/certif|career|\bjobs?\b|hiring|networking|professional/i },
 ];
 const QUEST_KEY = 'uscm_quest';
-const byId = new Map(RESOURCES.map(r => [resourceId(r), r]));
+/* A few places are listed under two categories with one id. The first listing wins. */
+const byId = new Map([...RESOURCES].reverse().map(r => [resourceId(r), r]));
 const Q = (() => {
   const blank = { found:{}, been:{}, wins:{}, run:null }, cat = c => ({ learned:{}, said:{}, quiet:false, ...c });
   try { const old = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}'); return { ...blank, ...old, cat:cat(old.cat), field:cleanField(old.field) }; } catch(e){ return { ...blank, cat:cat(), field:cleanField() }; }

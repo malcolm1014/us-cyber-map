@@ -14,7 +14,7 @@ const CLUES = [
     story:'A feather is stuck in a keyboard, pointing at one key: C, for carrier pigeon.',
     evidence:'Letter:   A   B   C\nNumber:  65  66   ?', ask:'What number does a computer store for a capital C?', hint:'Keep counting.', skill:'How text becomes numbers',
     why:'This is ASCII. Capital A is 65, and the letters count up from there. Every message you send becomes numbers first.' },
-  { id:'hops', n:'40', icon:'🚀', title:'The long way around', sets:['space', 'coldwar'], cats:['school'], place:'an “Up and away” or “War and secrets” landmark, or a school',
+  { id:'hops', n:'40', icon:'🚀', title:'The long way around', sets:['space', 'coldwar', 'air', 'wings', 'ships'], cats:['school'], place:'a landmark about planes, ships, space or war (that includes airports), or a school',
     look:'What is the farthest anything from here has traveled?',
     story:'Pong always counted his stops. Internet messages do too. Each one starts with a number called TTL, and every router that passes it along takes 1 away.',
     evidence:'Sent with     TTL 64\nArrived with  TTL 24', ask:'How many routers passed it along?', hint:'Take the smaller number away from the bigger one.', skill:'How packets travel',
@@ -24,12 +24,12 @@ const CLUES = [
     story:'A locker has a tag that says 0x56. The 0x means the number is in base 16.',
     evidence:'0x56\n\n5 sixteens  +  6 ones', ask:'What is it in everyday numbers?', hint:'5 times 16 is 80.', skill:'Hexadecimal numbers',
     why:'One pair of hex digits is exactly one byte. That’s why hex shows up in colors, network cards and malware reports.' },
-  { id:'note', n:'04', icon:'📚', title:'The read-only note', sets:['ideas'], cats:['library'], place:'a “Big ideas” landmark, or a library',
+  { id:'note', n:'04', icon:'📚', title:'The read-only note', sets:['ideas', 'science'], cats:['library'], place:'a “Big ideas” or “Please touch” landmark, or a library',
     look:'What here would you want to read twice?',
     story:'You find Pong’s note on a shared computer. Anyone may read it. Nobody may change it or run it. Linux gives each permission a number.',
     evidence:'read    = 4\nwrite   = 2\nrun     = 1\n\nPong’s note:  r--', ask:'Which number means read only?', hint:'Add up only what’s allowed.', skill:'File permissions',
     why:'Add the numbers for what’s allowed: 4 is read, 6 is read and write, 7 is everything. Give people only what they need, and nothing extra.' },
-  { id:'lock', n:'36', icon:'🦩', title:'The weird little lock', sets:['odd', 'play'], cats:['meetup', 'maker', 'library'], place:'a “Wonderfully weird” or “Press start” landmark, or any meetup, makerspace or library',
+  { id:'lock', n:'36', icon:'🦩', title:'The weird little lock', sets:['odd', 'play', 'giant', 'screen'], cats:['meetup', 'maker', 'library'], place:'a landmark that’s weird, giant, from a movie or full of games, or any meetup, makerspace or library',
     look:'What here would make a stranger ask “why?”',
     story:'A tiny lock guards the last feather. Each dial can show any letter from A to Z, or any number from 0 to 9.',
     evidence:'A–Z  =  26 choices\n0–9  =  10 choices', ask:'How many choices does each dial have?', hint:'Add them together.', skill:'Why long passwords win',
@@ -39,14 +39,22 @@ const SIGNAL_END = { place:'unclaimed', answers:['unclaimed baggage', 'unclaimed
 const clueOf = id => Q.field.signal[id] || {}, clueSolved = c => !!clueOf(c.id).solved, cluesSolved = () => CLUES.filter(clueSolved).length;
 const signalDone = () => !!clueOf('end').solved;
 const clueByLandmark = c => clueSolved(c) && String(clueOf(c.id).at).startsWith('lm:');
-/* A check-in can stand for one clue only, so six clues mean six places. */
+/* A check-in opens one clue, so six clues usually mean six places. */
 /* Where nothing that fits is within REMOTE_MILES (Hawaii, Alaska, the high plains), any place counts. */
 const REMOTE_MILES = 75, remoteSeen = new Map();
 const clueLocal = (c, r) => c.cats.includes(r.category) && r.category !== 'con' && exactPin(r) && !looksInactive(r);
 const isRemote = (c, spot) => !LANDMARKS.some(l => c.sets.includes(l.set) && milesTo(spot, l) <= REMOTE_MILES) && !RESOURCES.some(r => clueLocal(c, r) && milesTo(spot, r) <= REMOTE_MILES);
 const remoteAt = (c, id, spot) => { const k = c.id + '|' + id; if (!remoteSeen.has(k)) remoteSeen.set(k, isRemote(c, spot)); return remoteSeen.get(k); };
 const stampFits = (c, id) => { const l = id.startsWith('lm:') && LANDMARKS.find(x => 'lm:' + x.id === id), r = byId.get(id); return l ? c.sets.includes(l.set) || remoteAt(c, id, l) : !!r && (c.cats.includes(r.category) || remoteAt(c, id, r)); };
-const usableStamps = c => { const used = CLUES.map(x => clueOf(x.id).at); return Object.keys(Q.field.stamps).filter(id => !used.includes(id) && stampFits(c, id)).sort((a, b) => b.startsWith('lm:') - a.startsWith('lm:')); };
+const usedStamps = () => CLUES.map(x => clueOf(x.id).at).filter(Boolean);
+/* The exception: a used place can open another clue when no unused place within REMOTE_MILES fits it. */
+const spotOf = id => id.startsWith('lm:') ? LANDMARKS.find(x => 'lm:' + x.id === id) : byId.get(id);
+function canReuse(c, id, used = usedStamps()){
+  const spot = spotOf(id); if (!spot || !stampFits(c, id)) return false;
+  const free = x => !used.includes(x) && stampFits(c, x);
+  return !LANDMARKS.some(l => milesTo(spot, l) <= REMOTE_MILES && free('lm:' + l.id)) && !RESOURCES.some(r => r.category !== 'con' && exactPin(r) && !looksInactive(r) && milesTo(spot, r) <= REMOTE_MILES && free(resourceId(r)));
+}
+const usableStamps = c => { const used = usedStamps(); return Object.keys(Q.field.stamps).filter(id => used.includes(id) ? canReuse(c, id, used) : stampFits(c, id)).sort((a, b) => b.startsWith('lm:') - a.startsWith('lm:')); };
 const signalSpot = () => { const n = CLUES.map(c => c.n); return { lat:+`${n[0]}.${n[1]}${n[2]}`, lng:-`${n[3]}.${n[4]}${n[5]}` }; };
 function signalPoints(){ return CLUES.filter(clueSolved).reduce((n, c) => n + CLUE_POINTS + (clueByLandmark(c) ? CLUE_LANDMARK_BONUS : 0), 0) + (signalDone() ? SIGNAL_POINTS : 0); }
 function clueNear(c, from){
@@ -58,7 +66,7 @@ function clueNear(c, from){
 FIELD_BADGES.push(
   { icon:'🪶', name:'Feather finder', how:'Solve a clue in The Lost Signal', ok:() => cluesSolved() >= 1 },
   { icon:'🕊️', name:'Signal found', how:'Find out where Pong went', ok:signalDone },
-  { icon:'🚗', name:'Feather road trip', how:'Solve all six Lost Signal clues at landmarks', ok:() => CLUES.every(clueByLandmark) },
+  { icon:'🚗', name:'Feather road trip', how:'Solve all six Lost Signal clues at six different landmarks', ok:() => CLUES.every(clueByLandmark) && new Set(usedStamps()).size === CLUES.length },
   { icon:'🧳', name:'Lost and found', how:'Finish The Lost Signal, then go to where Pong was', ok:() => signalDone() && !!Q.field.stamps['lm:' + SIGNAL_END.place] });
 
 /* ---- Page half ---- */
@@ -98,7 +106,7 @@ function showClueSearch(c, from = suggestLoc, note = ''){
   screen(c.title, `This clue is hidden at ${c.place}.`);
   const ready = usableStamps(c);
   if (ready.length){
-    fieldHead('You’ve been somewhere that fits'); fieldNote('Each check-in can open one clue.');
+    fieldHead('You’ve been somewhere that fits'); fieldNote('Each check-in opens one clue. It can open another only if nowhere else within 75 miles fits.');
     ready.slice(0, 5).forEach(id => fieldRow(stampName(id), id.startsWith('lm:') ? '★ Landmark' : 'Open clue', false, () => { Q.field.signal[c.id] = { at:id }; saveQuest(); showClue(c); }));
   }
   if (from){
@@ -117,8 +125,8 @@ function showClueSearch(c, from = suggestLoc, note = ''){
 }
 /* Shown after a check-in that could open a clue. */
 function offerClue(id){
-  if (signalDone() || CLUES.some(c => clueOf(c.id).at === id)) return;
-  const fits = CLUES.filter(c => !clueOf(c.id).at && stampFits(c, id)); if (!fits.length) return;
+  if (signalDone()) return;
+  const used = usedStamps().includes(id), fits = CLUES.filter(c => !clueOf(c.id).at && (used ? canReuse(c, id) : stampFits(c, id))); if (!fits.length) return;
   fieldHead('There’s a feather here'); fits.forEach(c => fieldRow(`${c.icon} ${c.title}`, 'Open clue', false, () => { Q.field.signal[c.id] = { at:id }; saveQuest(); showClue(c); }));
 }
 function showSignalEnd(badges = []){

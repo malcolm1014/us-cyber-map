@@ -48,13 +48,16 @@ const PHOTO_POINTS = 50, CIPHER_POINTS = 50, SET_POINTS = 250, MISSION_POINTS = 
 const checkinPoints = r => r.category === 'con' ? 150 : r.category === 'school' ? 75 : 50;
 const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
-  return { stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24) };
+  const sets = o(x.sets), trips = o(x.trips);
+  if (x.roster !== 2) oldSets(o(x.stamps)).forEach(k => { sets[k] = sets[k] || 'earlier'; });
+  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24) };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
 const stampedOf = cat => Object.keys(Q.field.stamps).filter(id => (byId.get(id) || {}).category === cat).length;
 const setRows = key => LANDMARKS.filter(l => l.set === key), setFound = key => setRows(key).filter(l => Q.field.stamps['lm:' + l.id]).length;
-const setsDone = () => Object.keys(LANDMARK_SETS).filter(k => setFound(k) === setRows(k).length);
+/* A finished collection or trip stays finished, even when more landmarks are added later. */
+const setDone = k => !!Q.field.sets[k] || setFound(k) === setRows(k).length, setsDone = () => Object.keys(LANDMARK_SETS).filter(setDone);
 /* States with at least one GPS stamp. */
 const statesVisited = () => new Set(Object.keys(Q.field.stamps).map(id => { const l = id.startsWith('lm:') && LANDMARKS.find(x => 'lm:' + x.id === id); return l ? l.city.slice(-2) : (byId.get(id) || {}).st; }).filter(Boolean)).size;
 const countOf = o => Object.keys(o).length;
@@ -68,8 +71,8 @@ function fieldPoints(){
   const people = sum(F.people, p => (PEOPLE.find(x => x.id === p.kind) || { pts:0 }).pts);
   const puzzles = CIPHERS.filter(c => F.solved[c.id]).length * CIPHER_POINTS;
   const sets = setsDone().length * SET_POINTS, missions = countOf(F.missions) * MISSION_POINTS;
-  const { cases, paths } = storyPoints(), signal = signalPoints();
-  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, total:places + skills + people + puzzles + sets + missions + cases + paths + signal };
+  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS;
+  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips };
 }
 const FIELD_BADGES = [
   { icon:'📍', name:'On the map', how:'Check in anywhere with GPS', ok:() => stampCount() >= 1 },
@@ -121,6 +124,8 @@ const weeklyMissions = () => MISSIONS.map((list, i) => {
   return order.find(m => !m.can || m.can()) || order[0];
 });
 function settleMissions(){
+  setsDone().forEach(k => { Q.field.sets[k] = Q.field.sets[k] || TODAY_YMD; });
+  TRIPS.filter(tripDone).forEach(t => { Q.field.trips[t.id] = Q.field.trips[t.id] || TODAY_YMD; });
   const w = weekOf(TODAY_YMD);
   weeklyMissions().forEach(m => { const k = w + ':' + m.id; if (!Q.field.missions[k] && m.n() >= m.goal) Q.field.missions[k] = TODAY_YMD; });
 }
@@ -201,6 +206,7 @@ function openField(){
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);
   opt('🧭', 'Career paths', `${PATHS.filter(pathDone).length} of ${PATHS.length} finished. Choose who you want to become.`, showPaths);
   opt('🗿', 'Landmark hunt', `${landmarkCount()} of ${LANDMARKS.length} found. Solve the riddle, then go there.`, showLandmarks);
+  opt('🚙', 'Road trips', `${tripsDone()} of ${TRIPS.length} finished. Landmarks that go well together.`, showTrips);
   opt('💬', 'People', `${plural(F.people.length, 'conversation')} logged. Learn from the community.`, showPeople);
   opt('📜', 'Certs and degrees', `${countOf(F.certs) + countOf(F.degrees)} earned. Your real skills count.`, showSkills);
   opt('🔐', 'Ciphers', `${countOf(F.solved)} of ${CIPHERS.length} solved. Check-ins unlock more.`, showCiphers);
@@ -266,7 +272,7 @@ function showStamp(id, badges = [], message = ''){
   offerClue(id);
   if (l) showNearby(l);
 }
-function setLine(l){ const s = LANDMARK_SETS[l.set], n = setFound(l.set), of = setRows(l.set).length; fieldNote(`${s.icon} ${s.name}: ${n} of ${of} found${n === of ? `. Collection finished, +${SET_POINTS}!` : ''}`); }
+function setLine(l){ const s = LANDMARK_SETS[l.set], n = setFound(l.set), of = setRows(l.set).length; fieldNote(`${s.icon} ${s.name}: ${n} of ${of} found${setDone(l.set) ? `. Collection finished, +${SET_POINTS}!` : ''}`); }
 function showNearby(l){
   const near = nearbyFor(l), all = [...near.con, ...near.group, ...near.school];
   if (all.length) fieldHead('While you’re there');
@@ -300,7 +306,7 @@ function showLandmarks(){
   fieldNote('Stay on public ground, go during open hours, and bring a grown-up if you’re a kid. Never play while driving.');
   if (suggestLoc){ fieldHead('Closest to you'); landmarkOrder(LANDMARKS.filter(l => !Q.field.stamps['lm:' + l.id])).slice(0, 4).forEach(landmarkRow); }
   fieldHead(`Collections · +${SET_POINTS} for each one you finish`);
-  Object.keys(LANDMARK_SETS).forEach(k => { const n = setFound(k), of = setRows(k).length; fieldRow(LANDMARK_SETS[k].icon + ' ' + LANDMARK_SETS[k].name, n === of ? '★ Finished' : `${n} of ${of}`, n === of, () => showSet(k)); });
+  Object.keys(LANDMARK_SETS).forEach(k => { const n = setFound(k), of = setRows(k).length; fieldRow(LANDMARK_SETS[k].icon + ' ' + LANDMARK_SETS[k].name, setDone(k) ? '★ Finished' : `${n} of ${of}`, setDone(k), () => showSet(k)); });
   row(miniButton(`All ${LANDMARKS.length} by ${suggestLoc ? 'distance' : 'state'}`, () => showSet('')), miniButton('Back', openField));
   drawLandmarks(); fitQuest(LANDMARKS.filter(l => l.lng > -130).map(l => [l.lat, l.lng]), 5);
 }
@@ -386,7 +392,7 @@ function showBoard(){
   const d = document.createElement('div');
   d.innerHTML = `<table class="board"><thead><tr><th>Player</th><th>Level</th><th>Check-ins</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td>${esc(r.name)}</td><td>${esc(levelFor(r.total)[1])}</td><td>${Number(r.stamps)}</td><td>${Number(r.total)}</td></tr>`).join('')}</tbody></table>`;
   questBody.appendChild(d);
-  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.paths} from career paths, ${total - p.total} from quests.`);
+  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.trips} from road trips, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.paths} from career paths, ${total - p.total} from quests.`);
   fieldHead('Play with friends');
   fieldNote('Send a friend your score card, and paste theirs here. It holds your nickname, points, and check-in and badge counts. Scores run on trust, so play fair.');
   const name = field('Your nickname (skip your real name)', 24); name.value = F.name;
