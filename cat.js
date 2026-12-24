@@ -154,7 +154,7 @@ const CAT_TALK = {
   field:[
     { t:'You want to go outside? Me too. This part of the game happens in the real world.' },
     { t:'Go to a real place and check in. Landmarks hide behind riddles, and each one belongs to a collection. Finish the collection for a big bonus.' },
-    { t:'No trip planned? Crack a cipher, do a weekly mission, or go talk to someone. That counts. Most of this community is just people talking.' },
+    { t:'No trip planned? Solve my missing badge mystery, crack a cipher, or go talk to someone. That counts. Most of this community is just people talking.' },
     { t:'My rules: stay on public ground, ask before taking someone’s photo, and never play while driving. I’m a cat, so I nap in the back.' } ],
   finish:[
     { t:'We made it! Those were all real places, and you can walk into most of them.' },

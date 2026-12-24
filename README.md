@@ -43,6 +43,7 @@ statewide anchors are repeated here).
 | `cat.js` | Ping, the quest cat — click-through messages, community lessons and what's nearby. Lessons must be true and checkable; keep each message under `CAT_MAX` characters |
 | `landmarks.js` | Places for the real-world game, grouped into collections. Each must be real, open to the public and safe to stop at; run `node scripts/check-field.js` after editing |
 | `field.js` | The real-world game: GPS check-ins, photos, weekly missions, people, certs and degrees, ciphers, scoreboard. Location, photos and notes never leave the browser |
+| `story.js` | The missing badge mystery (ten cases that teach real skills), career paths, and the electronic badge. Evidence uses only reserved example names and addresses |
 | `data.js` | **The only file you edit** to add/remove/fix resources |
 | `regions.js` | Generated region borders (5 US super-regions from state polygons) |
 | `scripts/make-regions.js` | Regenerates `regions.js` from a `us-states.json` GeoJSON |

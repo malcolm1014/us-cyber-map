@@ -6,7 +6,7 @@ const grab=n=>{let i=main.search(new RegExp('^(async )?function '+n+'\\(','m'));
 const block=(a,b)=>main.slice(main.indexOf(a),main.indexOf(b,main.indexOf(a)));
 let seed=1;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
 const M=Object.create(Math);for(const k of Object.getOwnPropertyNames(Math))M[k]=Math[k];M.random=rnd;
-const q=fs.readFileSync(dir+'/quest.js','utf8');const cat=fs.readFileSync(dir+'/cat.js','utf8');const field=fs.readFileSync(dir+'/landmarks.js','utf8')+fs.readFileSync(dir+'/field.js','utf8');
+const q=fs.readFileSync(dir+'/quest.js','utf8');const cat=fs.readFileSync(dir+'/cat.js','utf8');const field=fs.readFileSync(dir+'/landmarks.js','utf8')+['field.js','story.js'].map(f=>{const s=fs.readFileSync(dir+'/'+f,'utf8');return s.slice(0,s.indexOf('/* ---- Page half'))}).join('\n')+'/* ---- Page half';
 const src=fs.readFileSync(dir+'/data.js','utf8')+'\n'+['ymd','parseISO'].map(n=>{try{return grab(n)}catch{const m=main.match(new RegExp('^const '+n+'\\b.*$','m'));return m?m[0]:''}}).join('\n')
 +'\nconst TODAY=new Date();const TODAY_YMD=ymd(TODAY);function getCSS(){return "#000"}const STATES={};const localStorage={getItem(){return null},setItem(){}};\n'
 +(main.match(/^const MONTHS[^;]*;/m)||[''])[0]+'\n'+['conEndYMD','isPast','isOngoing','milesTo','isVague','resourceId','sameTrip','fmtMiles','fmtDates'].map(grab).join('\n')

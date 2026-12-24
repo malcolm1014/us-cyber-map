@@ -829,6 +829,9 @@
   .qstate input:focus-visible, .qstate textarea:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
   #questCard .fieldmsg{ color:var(--gold); } #questCard .fieldlog{ color:var(--text); padding-bottom:8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
   .cipher{ padding:14px; font:600 .95rem/1.6 var(--mono); color:var(--accent); background:#141B27; border:1px solid var(--line); border-radius:9px; overflow-wrap:anywhere; }
+  .evidence{ margin:0 0 10px; font-size:.74rem; line-height:1.6; white-space:pre; overflow-x:auto; overflow-wrap:normal; } .evidence:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  #questCard .caseask{ color:var(--text); font-weight:700; font-size:.88rem; } .casepick{ grid-template-columns:1fr; } .qopt:disabled{ opacity:.45; cursor:default; }
+  .ebadge{ display:block; width:min(100%, 270px); height:auto; margin:6px auto 10px; }
   .stampshot{ display:block; max-width:100%; max-height:240px; margin:8px 0 12px; border-radius:9px; }
   .lmpin{ width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:#070B12; color:var(--gold); border:2px solid var(--gold); font:700 15px var(--sans); cursor:pointer; } .lmpin.got{ background:var(--gold); color:#070B12; }
   .board{ width:100%; border-collapse:collapse; font-size:.78rem; margin-bottom:10px; font-variant-numeric:tabular-nums; } .board th{ font-weight:600; color:var(--muted); }
@@ -2893,6 +2896,7 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferr
 <script src="cat.js"></script>
 <script src="landmarks.js"></script>
 <script src="field.js"></script>
+<script src="story.js"></script>
 <script src="quest.js"></script>
 </body>
 </html>
