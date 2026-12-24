@@ -13,12 +13,18 @@ const QUESTS = [
     { t:'Follow the connection', d:'One con leads to the next.', cats:['con'] },
     { t:'The main event', d:'A headline con, or a week with several.', cats:['con'], big:true } ] },
   { key:'school', icon:'🎓', name:'Campus quest', line:'Tour cyber schools, and see what is around each one.', steps:[
-    { t:'The spark', d:'Somewhere to try things for free.', cats:['library', 'youth'] },
+    { t:'The spark', d:'Somewhere beginners can try things.', cats:['library', 'youth'] },
     { t:'First campus', d:'See what a cyber program looks like.', cats:['school'] },
     { t:'Life outside class', d:'Where do students go to build and meet people?', cats:['maker', 'meetup'] },
     { t:'A different campus', d:'Compare it with somewhere else.', cats:['school'] },
     { t:'Prove it', d:'Turn study into something you can show.', cats:['testing', 'ctf'] },
     { t:'Dream campus', d:'One more. Think big.', cats:['school'] } ] },
+  { key:'season', icon:'🗓️', name:'Con season', line:'Plan five cons in date order: a trip you could really take.', steps:[
+    { t:'Season opener', d:'Something coming up in the next few months.', cats:['con'], dated:true },
+    { t:'Keep it rolling', d:'Every con here starts after your last one ends.', cats:['con'], dated:true },
+    { t:'Midseason', d:'Try somewhere you have never been.', cats:['con'], dated:true },
+    { t:'The long haul', d:'You know the hallway track by now.', cats:['con'], dated:true },
+    { t:'Season finale', d:'Last one. Then add them all to your calendar.', cats:['con'], dated:true } ] },
   { key:'open', icon:'🧭', name:'Open world', line:'No script. Wander the whole map for as long as you like.', steps:null },
 ];
 const STYLES = [
@@ -49,6 +55,7 @@ const BADGES = [
   { icon:'🌎', name:'Coast to coast', how:'Discover all 5 sectors', ok:f => uniq(f.map(r => r.region)) >= 5 },
   { icon:'🔗', name:'Connected', how:'Discover every stop in a set of connected events', ok:f => TRAILS.some(x => x.rows.every(r => f.includes(r))) },
   { icon:'🏁', name:'Quest complete', how:'Finish a quest', ok:() => Object.keys(Q.wins).length >= 1 },
+  { icon:'🗓️', name:'Season pass', how:'Finish the Con season quest', ok:() => !!Q.wins.season },
   { icon:'🥾', name:'Boots on the ground', how:'Visit a place in real life', ok:() => beenRows().length >= 1 },
 ];
 const points = () => foundRows().length * 10 + beenRows().length * 50 + Object.keys(Q.wins).length * 100;
@@ -71,48 +78,85 @@ function doorsFor(run){
   const here = run.stops.length ? byId.get(run.stops[run.stops.length - 1]) : null;
   const from = here || run.from;
   const cats = step ? [...step.cats, ...step.cats.map(c => (style.extra || {})[c]).filter(Boolean)] : null;
+  /* Con season: each con starts after the last one ends, within about four months. */
+  const last = here && here.next ? conEndYMD(here) : TODAY_YMD, DAY = 86400000;
   const fits = r => (!cats || cats.includes(r.category)) && !isVague(r) && !looksInactive(r) && !run.stops.includes(resourceId(r))
-    && !(r.category === 'con' && (!r.next || isPast(r))) && !(step && step.big && !isBig(r));
-  const all = RESOURCES.filter(fits).map(r => ({ r, d: milesTo(from, r), s: styleScore(r, style), old: !!Q.found[resourceId(r)] }))
+    && !(r.category === 'con' && !r.next) && !(r.next && isPast(r)) && !(step && step.big && !isBig(r)) && !(step && step.dated && r.next <= last);
+  const seen = run.seen || (run.seen = {});
+  let all = RESOURCES.filter(fits).map(r => ({ r, d: milesTo(from, r), s: styleScore(r, style), old: !!Q.found[resourceId(r)] }))
     /* Somewhere new beats somewhere already discovered, then closest first. */
     .sort((a, b) => a.old - b.old || a.d - b.d);
+  if (step && step.dated){
+    const soon = all.filter(o => (parseISO(o.r.next) - parseISO(last)) / DAY <= 120);
+    if (soon.length >= 3) all = soon;
+    /* Leave enough of the calendar for the steps still to come. */
+    const left = quest.steps.length - run.stops.length - 1, dates = RESOURCES.filter(r => fits(r)).map(r => r.next).sort();
+    const cut = dates[Math.max(0, dates.length - 1 - left * 8)], early = all.filter(o => o.r.next < cut);
+    if (left && early.length >= 3) all = early;
+  }
+  /* A door you walked past doesn't come straight back, unless little else is left. */
+  const unseen = all.filter(o => !seen[resourceId(o.r)]), pool = unseen.length >= 6 ? unseen : all;
   /* Kinds a style adds (ham clubs) only stand behind the "Your style" door. */
   const core = o => !step || step.cats.includes(o.r.category);
   const doors = [];
   const add = (kind, o) => { if (o && !doors.some(x => x.r === o.r)) doors.push({ kind, ...o }); };
+  const oneOf = list => list[Math.floor(Math.random() * list.length)];
+  /* Prefer a kind of place no other door has, when the step allows more than one. */
+  const varied = list => {
+    const left = list.filter(o => !doors.some(x => x.r === o.r)), other = left.filter(o => !doors.some(x => x.r.category === o.r.category));
+    return other.length ? other : left;
+  };
   if (here){
     const links = linkedPlaces(here);
     add('Connected to where you are', all.find(o => links.includes(o.r)));
   }
-  /* In open world every door is a different kind of place where possible. */
-  const fresh = o => !doors.some(x => x.r === o.r) && (step || !doors.some(x => x.r.category === o.r.category));
-  if (!step && here) add('Close by', all.find(o => fresh(o) && o.r.category !== here.category)); else add('Close by', all.find(o => fresh(o) && core(o)));
-  add('Your style', all.filter(o => fresh(o) && o.s > 0 && o.d < 600).sort((a, b) => a.old - b.old || (b.s * 60 - b.d) - (a.s * 60 - a.d))[0]);
-  const far = all.filter(o => fresh(o) && core(o) && !o.old && o.d > 300);
-  const wild = far.filter(o => o.s > 0).length > 5 ? far.filter(o => o.s > 0) : far;
-  add('Wild card', wild[Math.floor(Math.random() * wild.length)]);
-  for (const o of all){ if (doors.length >= 3) break; add('Another way', o); }
+  const near = varied(pool.filter(o => core(o) && !(here && !step && o.r.category === here.category)));
+  if (near.length) add('Close by', oneOf(near.filter(o => o.old === near[0].old && o.d <= Math.max(20, near[0].d * 1.3)).slice(0, 5)));
+  const styled = varied(pool.filter(o => o.s > 0 && o.d < 600)).sort((a, b) => a.old - b.old || (b.s * 60 - b.d) - (a.s * 60 - a.d));
+  if (styled.length) add('Your style', oneOf(styled.slice(0, 5)));
+  const far = pool.filter(o => core(o) && !o.old && o.d > 300), farStyled = far.filter(o => o.s > 0);
+  add('Wild card', oneOf(varied(farStyled.length > 5 ? farStyled : far)));
+  while (doors.length < 3){ const o = varied(pool)[0] || varied(all)[0]; if (!o) break; add('Another way', o); }
   /* Keep the wild card in the final three. */
-  return doors.length > 3 ? [...doors.slice(0, 2), doors.find(x => x.kind === 'Wild card') || doors[2]] : doors;
+  const three = doors.length > 3 ? [...doors.slice(0, 2), doors.find(x => x.kind === 'Wild card') || doors[2]] : doors;
+  const used = [];
+  three.forEach(o => {
+    seen[resourceId(o.r)] = 1;
+    const list = cluesFor(o.r, style);
+    o.clue = list.find(c => !used.includes(c)) || list[0]; used.push(o.clue);
+  });
+  return three;
 }
 function heading(a, b){
   const rad = Math.PI / 180, dl = (b.lng - a.lng) * rad;
   const y = Math.sin(dl) * Math.cos(b.lat * rad), x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad) - Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos(dl);
   return ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round(((Math.atan2(y, x) / rad + 360) % 360) / 45) % 8];
 }
-/* A true hint that doesn't give the name away. */
-function clueFor(r, style){
-  if (r.next && !isPast(r)) return (isOngoing(r) ? 'happening now' : 'next in ' + parseISO(r.next).toLocaleDateString('en-US', { month:'long', year:'numeric' })) + (trailOf(r) ? ', part of a connected set' : '');
-  if (networkOf(r)) return 'its network leads to a bigger event';
-  if (r.certs && r.certs.length) return plural(r.certs.length, 'certification') + ' on offer';
-  const topic = (r.topics || []).find(t => style.topics.includes(t)) || (r.topics || [])[0];
-  if (topic && TOPICS[topic]) return 'known for ' + TOPICS[topic];
-  if (r.beginner) return 'good for beginners';
+/* True hints that don't give the name away, best first. */
+function cluesFor(r, style){
+  const out = [], notes = r.notes || '', net = networkOf(r);
+  if (r.next && !isPast(r)){
+    const fmt = o => parseISO(r.next).toLocaleDateString('en-US', o);
+    out.push(isOngoing(r) ? 'happening right now' : trailOf(r) ? `${fmt({ month:'long', year:'numeric' })}, with another event right beside it` : 'next in ' + fmt({ month:'long', year:'numeric' }));
+    out.push('starts ' + fmt({ weekday:'long', month:'long', day:'numeric' }));
+  }
+  if (net && net.groups.includes(r)) out.push('a local path to ' + net.heads[0].name);
+  if (r.certs && r.certs.length) r.certs.forEach(c => { if (CERTS[c]) out.push('you could train for ' + CERTS[c]); });
+  const topics = (r.topics || []).filter(t => TOPICS[t] && !['community', 'cfp', 'cft', 'cfv', 'ctf'].includes(t));
+  [...topics.filter(t => style.topics.includes(t)), ...topics.filter(t => !style.topics.includes(t))].forEach(t => out.push('known for ' + TOPICS[t]));
+  if (r.category !== 'ctf' && /\bCTF\b|capture the flag/i.test(notes)) out.push('people here play capture the flag');
+  if (/3d print/i.test(notes)) out.push('there are 3D printers');
+  if (/laser/i.test(notes)) out.push('there is a laser cutter');
+  if (/electronic|solder/i.test(notes)) out.push('bring your soldering skills');
+  if (/\bCAE\b/.test(notes)) out.push('an NSA-recognized cyber program');
   const day = (r.when || '').match(/\b(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?\b/);
-  if (day) return 'meets on a ' + day[1] + 'day';
-  if (/(^|[\s(])free (public|and open|program|class|member|event|workshop|summer|k-12|to attend)/i.test(r.notes || '')) return 'something here is free';
-  if (r.phone) return 'you can call them';
-  return 'in ' + stateName(r.st);
+  if (day) out.push('meets on a ' + day[1] + 'day');
+  if (r.beginner) out.push('good for beginners');
+  if (/(^|[\s(])free (public|and open|program|class|member|event|workshop|summer|k-12|to attend)/i.test(notes)) out.push('something here is free');
+  if (r.category === 'ctf' && /online/i.test((r.when || '') + r.city)) out.push('you can play from home');
+  if (r.phone) out.push('you can call them');
+  out.push('in ' + stateName(r.st), 'near ' + r.city);
+  return out;
 }
 
 /* ---- Map layer ---- */
@@ -225,8 +269,10 @@ function showStep(){
   const run = Q.run, quest = QUESTS.find(x => x.key === run.quest);
   if (quest.steps && run.stops.length >= quest.steps.length) return showFinish();
   const step = quest.steps ? quest.steps[run.stops.length] : { t:'Where next?', d:'Three ways to go from here.' };
-  const style = STYLES.find(x => x.key === run.style);
-  questDoors = doorsFor(run);
+  /* Coming back to a quest shows the same three doors you left. */
+  const kept = (run.doors || []).map(x => ({ ...x, r:byId.get(x.id) }));
+  questDoors = kept.length === 3 && kept.every(x => x.r && !(x.r.next && isPast(x.r))) ? kept : doorsFor(run);
+  run.doors = questDoors.map(o => ({ id:resourceId(o.r), kind:o.kind, d:o.d, clue:o.clue })); saveQuest();
   screen(step.t, step.d);
   if (quest.steps){
     const p = document.createElement('div'); p.className = 'qprog'; p.setAttribute('role', 'img'); p.setAttribute('aria-label', `Stop ${run.stops.length + 1} of ${quest.steps.length}`);
@@ -234,15 +280,15 @@ function showStep(){
     questBody.prepend(p);
   }
   const from = run.stops.length ? byId.get(run.stops[run.stops.length - 1]) : run.from;
-  questDoors.forEach(o => questBody.appendChild(qButton('qopt door', `<span class="qi" style="--cc:${CATEGORIES[o.r.category].color}" aria-hidden="true">?</span><span><b>${esc(o.kind)}</b><span>${esc(CATEGORIES[o.r.category].label)} · ${fmtMiles(o.d)}${o.d >= 1 ? ' ' + heading(from, o.r) : ''}</span><span>Clue: ${esc(clueFor(o.r, style))}</span></span>`, () => openDoor(o))));
-  row(miniButton('New quest', () => { Q.run = null; saveQuest(); pickQuest(); }), miniButton('Logbook', showLogbook));
+  questDoors.forEach(o => questBody.appendChild(qButton('qopt door', `<span class="qi" style="--cc:${CATEGORIES[o.r.category].color}" aria-hidden="true">?</span><span><b>${esc(o.kind)}</b><span>${esc(CATEGORIES[o.r.category].label)} · ${fmtMiles(o.d)}${o.d >= 1 ? ' ' + heading(from, o.r) : ''}</span><span>Clue: ${esc(o.clue)}</span></span>`, () => openDoor(o))));
+  row(miniButton('Show other doors', () => { run.doors = null; showStep(); }), miniButton('Logbook', showLogbook), miniButton('New quest', () => { Q.run = null; saveQuest(); pickQuest(); }));
   const here = drawQuest(run, questDoors);
   fitQuest([here, ...questDoors.map(o => [o.r.lat, o.r.lng])], 11);
 }
 function openDoor(o){
   const run = Q.run, r = o.r, id = resourceId(r), before = BADGES.filter(b => b.ok(foundRows()));
   const isNew = !Q.found[id];
-  run.stops.push(id); if (isNew) Q.found[id] = TODAY_YMD;
+  run.stops.push(id); run.doors = null; if (isNew) Q.found[id] = TODAY_YMD;
   const quest = QUESTS.find(x => x.key === run.quest);
   if (quest.steps && run.stops.length === quest.steps.length) Q.wins[run.quest] = TODAY_YMD;
   saveQuest(); renderLogbook();
@@ -272,7 +318,7 @@ function showFinish(){
   const run = Q.run, stops = run.stops.map(id => byId.get(id)).filter(Boolean);
   const total = stops.reduce((n, r, i) => n + milesTo(i ? stops[i - 1] : run.from, r), 0);
   screen('Quest complete', `${stops.length} real places, ${uniq(stops.map(r => r.st))} ${uniq(stops.map(r => r.st)) === 1 ? 'state' : 'states'}, ${fmtMiles(total)} as the crow flies. Tap any stop to look closer.`);
-  stops.forEach((r, i) => { const b = stopButton(r, r.city); b.querySelector('b').prepend(`${i + 1}. `); questBody.appendChild(b); });
+  stops.forEach((r, i) => { const b = stopButton(r, r.next && !isPast(r) ? r.city + ' · ' + fmtDates(r) : r.city); b.querySelector('b').prepend(`${i + 1}. `); questBody.appendChild(b); });
   const dated = stops.filter(r => r.next && !isPast(r));
   const again = miniButton('New quest', () => { Q.run = null; saveQuest(); pickQuest(); }); again.classList.add('primary');
   row(again, miniButton('Keep wandering', () => { const last = stops[stops.length - 1]; startRun('open', run.style, { lat:last.lat, lng:last.lng, label:last.name }); }),
