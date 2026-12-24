@@ -50,7 +50,7 @@ const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
   const sets = o(x.sets), trips = o(x.trips);
   if (x.roster !== 2) oldSets(o(x.stamps)).forEach(k => { sets[k] = sets[k] || 'earlier'; });
-  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24) };
+  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24) };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
@@ -71,8 +71,8 @@ function fieldPoints(){
   const people = sum(F.people, p => (PEOPLE.find(x => x.id === p.kind) || { pts:0 }).pts);
   const puzzles = CIPHERS.filter(c => F.solved[c.id]).length * CIPHER_POINTS;
   const sets = setsDone().length * SET_POINTS, missions = countOf(F.missions) * MISSION_POINTS;
-  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS;
-  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips };
+  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS, legends = legendPoints(), daily = dailyPoints(), cards = cardsPoints();
+  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, legends, daily, cards, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips + legends + daily + cards };
 }
 const FIELD_BADGES = [
   { icon:'📍', name:'On the map', how:'Check in anywhere with GPS', ok:() => stampCount() >= 1 },
@@ -201,15 +201,23 @@ function openField(){
   row(primary(miniButton('📍 Check in where I am', checkIn)));
   const opt = (icon, name, line, fn) => questBody.appendChild(qButton('qopt', `<span class="qi" aria-hidden="true">${icon}</span><span><b>${esc(name)}</b><span>${esc(line)}</span></span>`, fn));
   const wk = weeklyMissions();
+  fieldHead('Today');
+  opt('🧩', 'Daily puzzle', Q.field.daily[TODAY_YMD] ? `Solved. ${plural(dailyStreak(), 'day')} in a row.` : dailyStreak() ? `Keep your ${dailyStreak()}-day streak going.` : 'A new one every day. It takes a minute.', showDaily);
   opt('🎯', 'This week’s missions', `${wk.filter(m => Q.field.missions[weekOf(TODAY_YMD) + ':' + m.id]).length} of 3 done. New ones every Monday.`, showMissions);
+  fieldHead('Mysteries');
   opt('🕵️', 'The missing badge', caseDone('finale') ? 'Case closed. You know who did it.' : `Case ${casesSolved() + 1} of ${CASES.length}: ${nextCase().title}`, showCases);
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);
-  opt('🧭', 'Career paths', `${PATHS.filter(pathDone).length} of ${PATHS.length} finished. Choose who you want to become.`, showPaths);
+  fieldHead('Go places');
   opt('🗿', 'Landmark hunt', `${landmarkCount()} of ${LANDMARKS.length} found. Solve the riddle, then go there.`, showLandmarks);
   opt('🚙', 'Road trips', `${tripsDone()} of ${TRIPS.length} finished. Landmarks that go well together.`, showTrips);
+  opt('🎟️', 'Con day', conCards().length ? `${plural(conCards().length, 'con card')}. Nine things worth doing at each one.` : 'Get ready for a con, and get a card when you arrive.', showConDay);
+  fieldHead('Build yourself');
+  opt('🧭', 'Career paths', `${PATHS.filter(pathDone).length} of ${PATHS.length} finished. Choose who you want to become.`, showPaths);
   opt('💬', 'People', `${plural(F.people.length, 'conversation')} logged. Learn from the community.`, showPeople);
+  opt('🏛️', 'Legends', `${legendsMet()} of ${LEGENDS.length} met. Guess the people who built this world.`, showLegends);
   opt('📜', 'Certs and degrees', `${countOf(F.certs) + countOf(F.degrees)} earned. Your real skills count.`, showSkills);
   opt('🔐', 'Ciphers', `${countOf(F.solved)} of ${CIPHERS.length} solved. Check-ins unlock more.`, showCiphers);
+  fieldHead('Show it off');
   opt('🔋', 'My electronic badge', 'Light it up, then show it off.', showBadge);
   opt('🏆', 'Scoreboard', `${pts} points. Compare with friends.`, showBoard);
   row(miniButton('Badges and log', showLogbook), miniButton('Back to quests', pickQuest));
@@ -270,6 +278,7 @@ function showStamp(id, badges = [], message = ''){
   const shot = miniButton(s.photo ? 'Replace photo' : '📸 Take a photo', () => input.click()); if (!s.photo) primary(shot);
   row(shot, miniButton('Check in again', checkIn), miniButton('Back', openField));
   offerClue(id);
+  if (r && r.category === 'con'){ fieldHead('While you’re here'); fieldRow('🎟️ Your con card', `${ticks(id).filter(Boolean).length} of 9`, false, () => showConCard(id)); }
   if (l) showNearby(l);
 }
 function setLine(l){ const s = LANDMARK_SETS[l.set], n = setFound(l.set), of = setRows(l.set).length; fieldNote(`${s.icon} ${s.name}: ${n} of ${of} found${setDone(l.set) ? `. Collection finished, +${SET_POINTS}!` : ''}`); }
@@ -392,7 +401,7 @@ function showBoard(){
   const d = document.createElement('div');
   d.innerHTML = `<table class="board"><thead><tr><th>Player</th><th>Level</th><th>Check-ins</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td>${esc(r.name)}</td><td>${esc(levelFor(r.total)[1])}</td><td>${Number(r.stamps)}</td><td>${Number(r.total)}</td></tr>`).join('')}</tbody></table>`;
   questBody.appendChild(d);
-  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.trips} from road trips, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.paths} from career paths, ${total - p.total} from quests.`);
+  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.trips} from road trips, ${p.legends} from legends, ${p.daily} from daily puzzles, ${p.cards} from con cards, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.paths} from career paths, ${total - p.total} from quests.`);
   fieldHead('Play with friends');
   fieldNote('Send a friend your score card, and paste theirs here. It holds your nickname, points, and check-in and badge counts. Scores run on trust, so play fair.');
   const name = field('Your nickname (skip your real name)', 24); name.value = F.name;

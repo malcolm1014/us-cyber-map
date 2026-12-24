@@ -831,6 +831,11 @@
   .cipher{ padding:14px; font:600 .95rem/1.6 var(--mono); color:var(--accent); background:#141B27; border:1px solid var(--line); border-radius:9px; overflow-wrap:anywhere; }
   .evidence{ margin:0 0 10px; font-size:.74rem; line-height:1.6; white-space:pre; overflow-x:auto; overflow-wrap:normal; } .evidence:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
   #questCard .caseask{ color:var(--text); font-weight:700; font-size:.88rem; } .casepick{ grid-template-columns:1fr; } .qopt:disabled{ opacity:.45; cursor:default; }
+  .evidence.wrap{ white-space:pre-wrap; overflow-wrap:anywhere; }
+  .clues{ margin:0 0 10px; padding-left:20px; color:var(--text); font-size:.86rem; line-height:1.55; } .clues li{ margin-bottom:6px; }
+  .concard{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0 0 10px; }
+  .consq{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; min-height:104px; padding:8px 4px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:.7rem; line-height:1.3; text-align:center; cursor:pointer; overflow-wrap:anywhere; }
+  .consq span:first-child{ font-size:1.25rem; } .consq.got{ background:var(--accent); border-color:var(--accent); color:#06120C; font-weight:700; } .consq:focus-visible{ outline:2px solid #FFC53D; outline-offset:2px; }
   .ebadge{ display:block; width:min(100%, 270px); height:auto; margin:6px auto 10px; }
   .stampshot{ display:block; max-width:100%; max-height:240px; margin:8px 0 12px; border-radius:9px; }
   .lmpin{ width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:#070B12; color:var(--gold); border:2px solid var(--gold); font:700 15px var(--sans); cursor:pointer; } .lmpin.got{ background:var(--gold); color:#070B12; }
@@ -2899,6 +2904,9 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferr
 <script src="story.js"></script>
 <script src="signal.js"></script>
 <script src="trips.js"></script>
+<script src="legends.js"></script>
+<script src="daily.js"></script>
+<script src="conday.js"></script>
 <script src="quest.js"></script>
 </body>
 </html>

@@ -43,7 +43,9 @@ const clueByLandmark = c => clueSolved(c) && String(clueOf(c.id).at).startsWith(
 /* Where nothing that fits is within REMOTE_MILES (Hawaii, Alaska, the high plains), any place counts. */
 const REMOTE_MILES = 75, remoteSeen = new Map();
 const clueLocal = (c, r) => c.cats.includes(r.category) && r.category !== 'con' && exactPin(r) && !looksInactive(r);
-const isRemote = (c, spot) => !LANDMARKS.some(l => c.sets.includes(l.set) && milesTo(spot, l) <= REMOTE_MILES) && !RESOURCES.some(r => clueLocal(c, r) && milesTo(spot, r) <= REMOTE_MILES);
+/* The latitude check is quick and skips most of the map. One degree is about 69 miles. */
+const within = (a, b) => Math.abs(a.lat - b.lat) * 68 <= REMOTE_MILES && milesTo(a, b) <= REMOTE_MILES;
+const isRemote = (c, spot) => !LANDMARKS.some(l => c.sets.includes(l.set) && within(spot, l)) && !RESOURCES.some(r => c.cats.includes(r.category) && within(spot, r) && clueLocal(c, r));
 const remoteAt = (c, id, spot) => { const k = c.id + '|' + id; if (!remoteSeen.has(k)) remoteSeen.set(k, isRemote(c, spot)); return remoteSeen.get(k); };
 const stampFits = (c, id) => { const l = id.startsWith('lm:') && LANDMARKS.find(x => 'lm:' + x.id === id), r = byId.get(id); return l ? c.sets.includes(l.set) || remoteAt(c, id, l) : !!r && (c.cats.includes(r.category) || remoteAt(c, id, r)); };
 const usedStamps = () => CLUES.map(x => clueOf(x.id).at).filter(Boolean);
@@ -52,15 +54,15 @@ const spotOf = id => id.startsWith('lm:') ? LANDMARKS.find(x => 'lm:' + x.id ===
 function canReuse(c, id, used = usedStamps()){
   const spot = spotOf(id); if (!spot || !stampFits(c, id)) return false;
   const free = x => !used.includes(x) && stampFits(c, x);
-  return !LANDMARKS.some(l => milesTo(spot, l) <= REMOTE_MILES && free('lm:' + l.id)) && !RESOURCES.some(r => r.category !== 'con' && exactPin(r) && !looksInactive(r) && milesTo(spot, r) <= REMOTE_MILES && free(resourceId(r)));
+  return !LANDMARKS.some(l => within(spot, l) && free('lm:' + l.id)) && !RESOURCES.some(r => r.category !== 'con' && within(spot, r) && exactPin(r) && !looksInactive(r) && free(resourceId(r)));
 }
 const usableStamps = c => { const used = usedStamps(); return Object.keys(Q.field.stamps).filter(id => used.includes(id) ? canReuse(c, id, used) : stampFits(c, id)).sort((a, b) => b.startsWith('lm:') - a.startsWith('lm:')); };
 const signalSpot = () => { const n = CLUES.map(c => c.n); return { lat:+`${n[0]}.${n[1]}${n[2]}`, lng:-`${n[3]}.${n[4]}${n[5]}` }; };
 function signalPoints(){ return CLUES.filter(clueSolved).reduce((n, c) => n + CLUE_POINTS + (clueByLandmark(c) ? CLUE_LANDMARK_BONUS : 0), 0) + (signalDone() ? SIGNAL_POINTS : 0); }
 function clueNear(c, from){
   const anywhere = isRemote(c, from);
-  const lm = LANDMARKS.filter(l => c.sets.includes(l.set) && !Q.field.stamps['lm:' + l.id]).map(l => ({ l, d:milesTo(from, l) })).sort((a, b) => a.d - b.d).slice(0, 3);
-  const local = RESOURCES.filter(r => (clueLocal(c, r) || (anywhere && r.category !== 'con' && exactPin(r) && !looksInactive(r) && milesTo(from, r) <= REMOTE_MILES && stampFits(c, resourceId(r)))) && !Q.field.stamps[resourceId(r)]).map(r => ({ r, d:milesTo(from, r) })).sort((a, b) => a.d - b.d).slice(0, 4);
+  const lm = LANDMARKS.filter(l => (c.sets.includes(l.set) || (anywhere && within(from, l) && stampFits(c, 'lm:' + l.id))) && !Q.field.stamps['lm:' + l.id]).map(l => ({ l, d:milesTo(from, l) })).sort((a, b) => a.d - b.d).slice(0, 3);
+  const local = RESOURCES.filter(r => (clueLocal(c, r) || (anywhere && r.category !== 'con' && within(from, r) && exactPin(r) && !looksInactive(r) && stampFits(c, resourceId(r)))) && !Q.field.stamps[resourceId(r)]).map(r => ({ r, d:milesTo(from, r) })).sort((a, b) => a.d - b.d).slice(0, 4);
   return { lm, local, anywhere };
 }
 FIELD_BADGES.push(
