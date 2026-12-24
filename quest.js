@@ -151,6 +151,7 @@ function cluesFor(r, style){
   if (/\bCAE\b/.test(notes)) out.push('an NSA-recognized cyber program');
   const day = (r.when || '').match(/\b(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?\b/);
   if (day) out.push('meets on a ' + day[1] + 'day');
+  if (r.clubUrl) out.push('it has a student security club');
   if (r.beginner) out.push('good for beginners');
   if (/(^|[\s(])free (public|and open|program|class|member|event|workshop|summer|k-12|to attend)/i.test(notes)) out.push('something here is free');
   if (r.category === 'ctf' && /online/i.test((r.when || '') + r.city)) out.push('you can play from home');

@@ -1661,7 +1661,8 @@ const markers = RESOURCES.map(r => {
       ${facts.length ? `<div class="facts">${facts.join("")}</div>` : ""}
       ${talksHtml}${eventsHtml}
       ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">Website ↗</a>` : ""}
-      <a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener" style="margin-left:${r.url ? "10" : "0"}px">Directions ↗</a>
+      ${r.clubUrl ? `<a href="${esc(r.clubUrl)}" target="_blank" rel="noopener" style="margin-left:${r.url ? "10" : "0"}px">Student club ↗</a>` : ""}
+      <a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener" style="margin-left:${r.url || r.clubUrl ? "10" : "0"}px">Directions ↗</a>
       <button type="button" class="share-btn linklike" style="margin-left:10px">Share ↗</button>
       ${(r.next && !isPast(r)) ? `<button type="button" class="cal-btn linklike" style="margin-left:10px"><span aria-hidden="true">📅</span> Add to calendar</button>` : ""}
       <div class="linked" style="display:none"></div>
