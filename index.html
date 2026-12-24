@@ -663,6 +663,7 @@
     text-transform:uppercase; color:var(--muted); margin-bottom:5px;
   }
   .popup .related .rl-item{
+    font-family:var(--sans);
     display:block; width:100%; text-align:left; background:none; border:none; cursor:pointer;
     padding:4px 0; font-size:.74rem; color:var(--text); line-height:1.3;
   }
@@ -759,6 +760,60 @@
     .minibtn{ min-height:40px; }
     .sg-row, .stop{ min-height:40px; }
   }
+  /* ===== Panel tabs + quest mode ===== */
+  [hidden]{ display:none !important; }
+  .ptabs{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; padding:10px 18px; border-bottom:1px solid var(--line); flex:none; }
+  .ptabs button{ cursor:pointer; min-height:36px; font:600 .8rem var(--sans); color:var(--text); background:var(--glass-2); border:1px solid var(--line); border-radius:9px; }
+  .ptabs button[aria-pressed="true"]{ border-color:var(--accent); color:var(--accent); }
+  .ptabs #tabPlay, .minibtn.primary{ background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:700; }
+  .ptabs button:focus-visible, .qopt:focus-visible, #questClose:focus-visible, .qstate select:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+  #questCard{
+    position:fixed; z-index:1250; right:64px; top:16px; width:350px; max-height:calc(100vh - 32px); overflow:auto; padding:16px;
+    background:#0C111A; border:1px solid var(--line); border-radius:14px; color:var(--text);
+  }
+  #questCard h2{ font-size:1.12rem; line-height:1.25; margin:4px 34px 6px 0; outline:none; text-wrap:balance; }
+  #questCard p{ font-size:.8rem; line-height:1.5; color:var(--muted); margin:0 0 10px; }
+  #questScore{ font-size:.74rem; font-weight:600; color:var(--gold); font-variant-numeric:tabular-nums; }
+  #questClose{ position:absolute; top:6px; right:6px; width:40px; height:40px; background:none; border:none; color:var(--muted); font-size:1rem; cursor:pointer; }
+  #questCard .btnrow{ margin-top:10px; }
+  .qopt{
+    display:grid; grid-template-columns:34px 1fr; gap:11px; align-items:center; width:100%; text-align:left; cursor:pointer; margin-top:7px;
+    padding:10px 12px; background:var(--glass-2); border:1px solid var(--line); border-radius:11px; color:var(--text); font-family:var(--sans);
+  }
+  .qopt:hover{ border-color:var(--accent); }
+  .qopt b{ display:block; font-size:.84rem; }
+  .qopt span span{ display:block; font-size:.74rem; line-height:1.4; color:var(--muted); }
+  .qi{ font-size:1.25rem; text-align:center; }
+  .door .qi{ height:44px; display:grid; place-items:center; border-radius:6px 6px 2px 2px; border:2px solid var(--cc); font:700 1.1rem var(--sans); }
+  .qgrid{ display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .qgrid .qopt{ margin:0; grid-template-columns:1fr; gap:3px; align-content:start; }
+  .qgrid .qi{ text-align:left; }
+  .qstate{ display:block; margin-top:12px; font-size:.8rem; }
+  .qstate select{ display:block; width:100%; margin-top:6px; padding:10px; font:500 .84rem var(--sans); color:var(--text); background:#141B27; border:1px solid var(--line); border-radius:9px; }
+  .qprog{ display:flex; gap:5px; margin:2px 0 10px; }
+  .qprog i{ flex:1; height:5px; border-radius:3px; background:var(--line); }
+  .qprog .done{ background:var(--gold); } .qprog .now{ background:var(--accent); }
+  .qtag{ font-size:.78rem; font-weight:700; color:var(--gold); margin-bottom:6px; }
+  .qmeta{ font-size:.78rem; line-height:1.5; }
+  .qmeta .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  #questCard .qnotes{ color:var(--text); margin-top:8px; }
+  .qbadge{ font-size:.8rem; padding:8px 10px; margin:8px 0; border:1px solid var(--gold); border-radius:9px; }
+  .qdoor{ width:26px; height:26px; display:grid; place-items:center; border-radius:7px; background:var(--accent); color:#070B12; font:700 15px var(--sans); border:2px solid #070B12; cursor:pointer; }
+  .qbar{ display:grid; grid-template-columns:92px 1fr auto; gap:10px; align-items:center; font-size:.74rem; padding:3px 0; font-variant-numeric:tabular-nums; }
+  .qtrack{ height:5px; border-radius:3px; background:var(--line); overflow:hidden; } .qtrack i{ display:block; height:100%; background:var(--accent); }
+  .qbadges{ list-style:none; padding:0; margin:12px 0; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .qbadges li{ display:grid; grid-template-columns:22px 1fr; gap:6px; font-size:.74rem; line-height:1.35; }
+  .qbadges li > span:first-child{ filter:grayscale(1); opacity:.5; } .qbadges li.got > span:first-child{ filter:none; opacity:1; }
+  .qbadges li b{ display:block; } .qbadges li span span{ color:var(--muted); } .qbadges li.got span span{ color:var(--gold); }
+  body.quest-on .cluster, body.quest-on .pin{ opacity:.55; }
+  @media (min-width:761px){ body.quest-on #credit-badge{ top:auto; bottom:28px; right:auto; left:404px; } }
+  body.quest-on #nearCard, body.quest-on #locBanner.visible{ display:none; }
+  @media (max-width:760px){
+    #questCard{ left:10px; right:10px; width:auto; top:auto; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px); max-height:56vh; padding:13px 14px; }
+    body.mobile-list-active #questCard, body.popup-open #questCard{ display:none; }
+    body.quest-on #credit-badge, body.quest-on .maptools-ctl{ display:none; }
+    .ptabs button{ min-height:42px; }
+  }
 </style>
 </head>
 <body>
@@ -776,17 +831,24 @@
     <button id="clearFilters" class="clear-filters" hidden><span aria-hidden="true">✕</span> Clear filters</button>
   </header>
 
-  <div id="panelbody">
-
-  <div class="pad hairline" id="startHere">
-    <div class="label">New here? <span style="opacity:.55; font-weight:400">— pick a path to start</span></div>
-    <div id="personas"></div>
-    <div id="personaSteps" aria-live="polite"></div>
+  <div class="ptabs" role="group" aria-label="Panel view">
+    <button type="button" id="ptabMap" aria-pressed="true">Map</button>
+    <button type="button" id="ptabExplore" aria-pressed="false">Explore</button>
+    <button type="button" id="tabPlay"><span aria-hidden="true">▶</span> Play</button>
   </div>
 
+  <div id="panelbody">
+
+  <div id="exploreView" hidden>
   <div class="pad hairline" id="aroundYou">
     <div class="label">Around you <span class="soft">— places and events to try</span></div>
     <div id="suggest"></div>
+  </div>
+
+  <div class="pad hairline" id="questHome">
+    <div class="label">Quest log <span class="soft">— discover places like a game</span></div>
+    <p class="hint">Pick a quest, then choose between doors. Every door hides a real place on this map. Progress is saved only in this browser.</p>
+    <div id="questLog"></div>
   </div>
 
   <div class="pad hairline" id="connected">
@@ -800,6 +862,15 @@
     <div class="label">Next 12 months <span class="soft">— tap a month to filter</span></div>
     <div id="year" role="group" aria-label="Dated events per month"></div>
     <div id="yearNote" aria-live="polite"></div>
+  </div>
+  </div><!-- /exploreView -->
+
+  <div id="mapView">
+
+  <div class="pad hairline" id="startHere">
+    <div class="label">New here? <span style="opacity:.55; font-weight:400">— pick a path to start</span></div>
+    <div id="personas"></div>
+    <div id="personaSteps" aria-live="polite"></div>
   </div>
 
   <div class="pad hairline" id="upwrap" style="display:none">
@@ -863,6 +934,8 @@
     <div class="contrib-note">This map is open-source and community-kept — if a con, club, or space is missing, moved, or out of date, a 30-second GitHub issue is all it takes. Every pin links out to the real site too, so you can always double-check before you go.</div>
   </div>
 
+  </div><!-- /mapView -->
+
   </div><!-- /panelbody -->
 
   <footer>data sweep jul 2026 · event dates dec 2026 · locations approximate — verify before you go · florida has its own deep-dive map · © Esri</footer>
@@ -871,11 +944,18 @@
 <!-- Mobile-only bottom nav: map stays full-bleed under the List tab's
      full-screen panel; JS toggles body.mobile-list-active. Hidden entirely
      above 760px via the #mobileTabs media rule, so desktop is unaffected. -->
-<nav id="mobileTabs" role="tablist" aria-label="View">
-  <button id="tabMap" role="tab" aria-pressed="true" aria-controls="map"><span class="ico" aria-hidden="true">◈</span>Map</button>
-  <button id="tabList" role="tab" aria-pressed="false" aria-controls="panel"><span class="ico" aria-hidden="true">☰</span>List</button>
+<nav id="mobileTabs" aria-label="View">
+  <button id="tabMap" aria-pressed="true" aria-controls="map"><span class="ico" aria-hidden="true">◈</span>Map</button>
+  <button id="tabList" aria-pressed="false" aria-controls="panel"><span class="ico" aria-hidden="true">☰</span>List</button>
+  <button id="tabPlayM" type="button"><span class="ico" aria-hidden="true">▶</span>Play</button>
 </nav>
 
+<section id="questCard" aria-labelledby="questTitle" hidden>
+  <button id="questClose" type="button" aria-label="Close the quest">✕</button>
+  <div id="questScore"></div>
+  <h2 id="questTitle" tabindex="-1"></h2>
+  <div id="questBody"></div>
+</section>
 <section id="linkCard" aria-labelledby="linkTitle" hidden>
   <button id="linkClose" type="button" aria-label="Close connected view">✕</button>
   <h2 id="linkTitle"></h2>
@@ -901,6 +981,19 @@
 <script src="regions.js"></script>
 <script src="data.js"></script>
 <script>
+const OPENED_WITH = location.search;   // syncUrl() rewrites the address later
+/* Panel tabs: "Map" is every filter plus the full list; "Explore" is
+   suggestions, connected events, the year strip and the quest log. */
+function setPanelTab(tab){
+  const ex = tab === 'explore';
+  document.getElementById('exploreView').hidden = !ex;
+  document.getElementById('mapView').hidden = ex;
+  document.getElementById('ptabMap').setAttribute('aria-pressed', String(!ex));
+  document.getElementById('ptabExplore').setAttribute('aria-pressed', String(ex));
+  document.getElementById('panelbody').scrollTop = 0;
+}
+document.getElementById('ptabMap').onclick = () => setPanelTab('map');
+document.getElementById('ptabExplore').onclick = () => setPanelTab('explore');
 /* ============ REGIONS (borders in regions.js — state polygons grouped per region) ============ */
 const REGIONS = {
   1:{ name:"Northeast", color:getCSS('--r1') },
@@ -1643,6 +1736,9 @@ map.on('popupopen', e => {
   if (relEl) fillRelated(relEl, data);
   const linkEl = el.querySelector('.linked');
   if (linkEl) fillLinked(linkEl, data);
+  /* The card just grew, so measure it again and bring it fully into view.
+     (popup.update() would reset the content we have only now filled in.) */
+  if (!isMobile()){ e.popup._updateLayout(); e.popup._updatePosition(); e.popup._adjustPan(); }
 
   /* Live "open now" status for spaces that publish a SpaceAPI endpoint
      (https://spaceapi.io) — fetched on demand when the popup opens, not
@@ -2220,6 +2316,7 @@ function setUserLoc(lat, lng, label){
      the map (the full list is one tap away); desktop has the side panel. */
   suggestAt({ lat, lng }, label || "your location");
   dropInto(lat, lng);
+  setPanelTab('explore');
   document.getElementById('aroundYou').scrollIntoView({ block:'start', behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
 }
 /* Fly to a spot, centred in the part of the map that isn't covered. */
@@ -2475,6 +2572,11 @@ function fillLinked(box, r){
     const d = section('Also around then', 'Separate events nearby at about the same time.');
     near.forEach(x => d.appendChild(stopButton(x, fmtDates(x))));
   }
+  if (typeof questFrom === 'function' && !questOn && !isVague(r)){
+    const row = document.createElement('div'); row.className = 'btnrow';
+    row.appendChild(miniButton('▶ Explore from here', () => questFrom(r)));
+    box.appendChild(row);
+  }
   box.style.display = box.children.length ? '' : 'none';
 }
 
@@ -2495,6 +2597,7 @@ function openLink(type, x, title, text){
   activeLink = { type, key: x.key }; document.body.classList.add('link-' + type); syncUrl();
   document.getElementById('linkTitle').textContent = title;
   linkBody.innerHTML = `<p>${esc(text)}</p>`;
+  if (typeof closeQuest === 'function' && questOn) closeQuest();
   linkCard.hidden = false; linkCard.scrollTop = 0;
   document.getElementById('linkClose').focus({ preventScroll:true });
 }
@@ -2758,5 +2861,6 @@ installBtn.onclick = async () => {
 };
 window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferredInstallPrompt = null; });
 </script>
+<script src="quest.js"></script>
 </body>
 </html>

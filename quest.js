@@ -1,0 +1,324 @@
+/* ============ QUEST MODE ============
+   A walkthrough of the real map, played like a game: pick a quest, a style and
+   a starting place, then choose between "doors". Each door is a real entry with
+   its name hidden until you open it. Everything is worked out in the browser
+   from data.js; progress lives only in this browser's localStorage.
+   Loaded after the main script in index.html and uses its helpers. */
+const QUESTS = [
+  { key:'con', icon:'🎪', name:'Road to the big con', line:'From a local meetup to a major hacker con in six stops.', steps:[
+    { t:'Find your people', d:'Every con-goer starts with a local group.', cats:['meetup'] },
+    { t:'Build something', d:'Pick up a skill you can show around.', cats:['maker', 'library'] },
+    { t:'Test yourself', d:'Try a competition or a certification.', cats:['ctf', 'testing'] },
+    { t:'Your first con', d:'Start close to home.', cats:['con'] },
+    { t:'Follow the connection', d:'One con leads to the next.', cats:['con'] },
+    { t:'The main event', d:'A headline con, or a week with several.', cats:['con'], big:true } ] },
+  { key:'school', icon:'🎓', name:'Campus quest', line:'Tour cyber schools, and see what is around each one.', steps:[
+    { t:'The spark', d:'Somewhere to try things for free.', cats:['library', 'youth'] },
+    { t:'First campus', d:'See what a cyber program looks like.', cats:['school'] },
+    { t:'Life outside class', d:'Where do students go to build and meet people?', cats:['maker', 'meetup'] },
+    { t:'A different campus', d:'Compare it with somewhere else.', cats:['school'] },
+    { t:'Prove it', d:'Turn study into something you can show.', cats:['testing', 'ctf'] },
+    { t:'Dream campus', d:'One more. Think big.', cats:['school'] } ] },
+  { key:'open', icon:'🧭', name:'Open world', line:'No script. Wander the whole map for as long as you like.', steps:null },
+];
+const STYLES = [
+  { key:'breaker', icon:'🔓', name:'Breaker', line:'Red team, CTFs, locks', topics:['redteam', 'ctf', 'physical', 'malware', 'socialengineering'], re:/red team|offens|pentest|capture the flag|\bctf|lock ?pick|exploit/i },
+  { key:'defender', icon:'🛡️', name:'Defender', line:'Blue team, forensics, cloud', topics:['blueteam', 'forensics', 'cloud', 'ics'], re:/defen[cs]|forensic|incident|blue team|cloud/i },
+  { key:'builder', icon:'🔧', name:'Builder', line:'Hardware, robots, 3D printing', topics:['iot', 'ai'], re:/electronic|hardware|3d print|solder|robot|laser|arduino/i },
+  { key:'signal', icon:'📡', name:'Signal chaser', line:'Radio, SDR, wireless', topics:['radio'], re:/\bradio|\bsdr\b|wireless|antenna/i, extra:{ meetup:'hamradio', maker:'hamradio' } },
+  { key:'scholar', icon:'📚', name:'Scholar', line:'Research, classes, student groups', topics:['research', 'crypto', 'privacy', 'policy'], re:/research|student|scholar|doctoral|\bcae\b/i },
+  { key:'career', icon:'🚀', name:'Career jumper', line:'Certifications, hiring, startups', topics:['hiring', 'policy'], re:/certif|career|\bjobs?\b|hiring|networking|professional/i },
+];
+const QUEST_KEY = 'uscm_quest';
+const byId = new Map(RESOURCES.map(r => [resourceId(r), r]));
+const Q = (() => {
+  const blank = { found:{}, been:{}, wins:{}, run:null };
+  try { return { ...blank, ...JSON.parse(localStorage.getItem(QUEST_KEY) || '{}') }; } catch(e){ return blank; }
+})();
+function saveQuest(){ try { localStorage.setItem(QUEST_KEY, JSON.stringify(Q)); } catch(e){ /* private mode — progress lasts for this visit only */ } }
+const foundRows = () => Object.keys(Q.found).map(id => byId.get(id)).filter(Boolean);
+const beenRows = () => Object.keys(Q.been).map(id => byId.get(id)).filter(Boolean);
+const uniq = list => new Set(list).size;
+
+const BADGES = [
+  { icon:'👣', name:'First steps', how:'Discover 1 place', ok:f => f.length >= 1 },
+  { icon:'🧩', name:'All-rounder', how:'Discover 6 kinds of place', ok:f => uniq(f.map(r => r.category)) >= 6 },
+  { icon:'🎪', name:'Con crawler', how:'Discover 5 cons', ok:f => f.filter(r => r.category === 'con').length >= 5 },
+  { icon:'🎓', name:'Campus tour', how:'Discover 5 schools', ok:f => f.filter(r => r.category === 'school').length >= 5 },
+  { icon:'🗺️', name:'Ten states', how:'Discover places in 10 states', ok:f => uniq(f.map(r => r.st)) >= 10 },
+  { icon:'🌎', name:'Coast to coast', how:'Discover all 5 sectors', ok:f => uniq(f.map(r => r.region)) >= 5 },
+  { icon:'🔗', name:'Connected', how:'Discover every stop in a set of connected events', ok:f => TRAILS.some(x => x.rows.every(r => f.includes(r))) },
+  { icon:'🏁', name:'Quest complete', how:'Finish a quest', ok:() => Object.keys(Q.wins).length >= 1 },
+  { icon:'🥾', name:'Boots on the ground', how:'Visit a place in real life', ok:() => beenRows().length >= 1 },
+];
+const points = () => foundRows().length * 10 + beenRows().length * 50 + Object.keys(Q.wins).length * 100;
+
+/* ---- Choosing what is behind each door ---- */
+const isBig = r => !!trailOf(r) || NETWORKS.some(n => n.heads.includes(r));
+const looksInactive = r => /may be inactive|not meeting yet|currently inactive|confirm (it is|the chapter is) still active/i.test((r.notes || '') + ' ' + (r.when || ''));
+function styleScore(r, style){
+  const topics = [r, ...(r.events || []), ...(r.talks || [])].flatMap(x => x.topics || []);
+  return topics.filter(t => style.topics.includes(t)).length * 2 + (style.re.test(r.name + ' ' + (r.notes || '')) ? 2 : 0)
+    + (style.key === 'career' && r.certs ? 2 : 0) + (style.key === 'signal' && r.category === 'hamradio' ? 2 : 0);
+}
+function linkedPlaces(r){
+  const trail = trailOf(r), net = networkOf(r);
+  return [...(trail ? trail.rows : []), ...(net ? net.heads : []), ...sameTrip(r)].filter((x, i, a) => x !== r && a.indexOf(x) === i);
+}
+function doorsFor(run){
+  const quest = QUESTS.find(x => x.key === run.quest), style = STYLES.find(x => x.key === run.style);
+  const step = quest.steps && quest.steps[run.stops.length];
+  const here = run.stops.length ? byId.get(run.stops[run.stops.length - 1]) : null;
+  const from = here || run.from;
+  const cats = step ? [...step.cats, ...step.cats.map(c => (style.extra || {})[c]).filter(Boolean)] : null;
+  const fits = r => (!cats || cats.includes(r.category)) && !isVague(r) && !looksInactive(r) && !run.stops.includes(resourceId(r))
+    && !(r.category === 'con' && (!r.next || isPast(r))) && !(step && step.big && !isBig(r));
+  const all = RESOURCES.filter(fits).map(r => ({ r, d: milesTo(from, r), s: styleScore(r, style), old: !!Q.found[resourceId(r)] }))
+    /* Somewhere new beats somewhere already discovered, then closest first. */
+    .sort((a, b) => a.old - b.old || a.d - b.d);
+  /* Kinds a style adds (ham clubs) only stand behind the "Your style" door. */
+  const core = o => !step || step.cats.includes(o.r.category);
+  const doors = [];
+  const add = (kind, o) => { if (o && !doors.some(x => x.r === o.r)) doors.push({ kind, ...o }); };
+  if (here){
+    const links = linkedPlaces(here);
+    add('Connected to where you are', all.find(o => links.includes(o.r)));
+  }
+  /* In open world every door is a different kind of place where possible. */
+  const fresh = o => !doors.some(x => x.r === o.r) && (step || !doors.some(x => x.r.category === o.r.category));
+  if (!step && here) add('Close by', all.find(o => fresh(o) && o.r.category !== here.category)); else add('Close by', all.find(o => fresh(o) && core(o)));
+  add('Your style', all.filter(o => fresh(o) && o.s > 0 && o.d < 600).sort((a, b) => a.old - b.old || (b.s * 60 - b.d) - (a.s * 60 - a.d))[0]);
+  const far = all.filter(o => fresh(o) && core(o) && !o.old && o.d > 300);
+  const wild = far.filter(o => o.s > 0).length > 5 ? far.filter(o => o.s > 0) : far;
+  add('Wild card', wild[Math.floor(Math.random() * wild.length)]);
+  for (const o of all){ if (doors.length >= 3) break; add('Another way', o); }
+  /* Keep the wild card in the final three. */
+  return doors.length > 3 ? [...doors.slice(0, 2), doors.find(x => x.kind === 'Wild card') || doors[2]] : doors;
+}
+function heading(a, b){
+  const rad = Math.PI / 180, dl = (b.lng - a.lng) * rad;
+  const y = Math.sin(dl) * Math.cos(b.lat * rad), x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad) - Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos(dl);
+  return ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round(((Math.atan2(y, x) / rad + 360) % 360) / 45) % 8];
+}
+/* A true hint that doesn't give the name away. */
+function clueFor(r, style){
+  if (r.next && !isPast(r)) return (isOngoing(r) ? 'happening now' : 'next in ' + parseISO(r.next).toLocaleDateString('en-US', { month:'long', year:'numeric' })) + (trailOf(r) ? ', part of a connected set' : '');
+  if (networkOf(r)) return 'its network leads to a bigger event';
+  if (r.certs && r.certs.length) return plural(r.certs.length, 'certification') + ' on offer';
+  const topic = (r.topics || []).find(t => style.topics.includes(t)) || (r.topics || [])[0];
+  if (topic && TOPICS[topic]) return 'known for ' + TOPICS[topic];
+  if (r.beginner) return 'good for beginners';
+  const day = (r.when || '').match(/\b(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?\b/);
+  if (day) return 'meets on a ' + day[1] + 'day';
+  if (/(^|[\s(])free (public|and open|program|class|member|event|workshop|summer|k-12|to attend)/i.test(r.notes || '')) return 'something here is free';
+  if (r.phone) return 'you can call them';
+  return 'in ' + stateName(r.st);
+}
+
+/* ---- Map layer ---- */
+const questLayer = L.layerGroup().addTo(map);
+const questCard = document.getElementById('questCard'), questBody = document.getElementById('questBody');
+let questOn = false, questDoors = [];
+function drawQuest(run, doors){
+  questLayer.clearLayers();
+  const stops = run.stops.map(id => byId.get(id)).filter(Boolean);
+  const start = [run.from.lat, run.from.lng], path = [start, ...stops.map(r => [r.lat, r.lng])];
+  L.polyline(path, { color:getCSS('--gold'), weight:3, interactive:false }).addTo(questLayer);
+  const icon = (cls, text) => L.divIcon({ className:'', iconSize:[26, 26], iconAnchor:[13, 13], html:`<div class="${cls}">${text}</div>` });
+  L.marker(start, { icon:icon('stopnum qstart', '⚑'), alt:'Start', title:'Start' }).addTo(questLayer);
+  stops.forEach((r, i) => L.marker([r.lat, r.lng], { icon:icon('stopnum', i + 1), zIndexOffset:900, alt:`Stop ${i + 1}: ${r.name}`, title:r.name }).on('click', () => openResource(r)).addTo(questLayer));
+  const here = path[path.length - 1];
+  doors.forEach((o, i) => {
+    L.polyline([here, [o.r.lat, o.r.lng]], { color:getCSS('--accent'), weight:2, dashArray:'3 8', opacity:.8, interactive:false }).addTo(questLayer);
+    L.marker([o.r.lat, o.r.lng], { icon:icon('qdoor', '?'), zIndexOffset:1200, alt:`Door ${i + 1}`, title:`Door ${i + 1}` }).on('click', () => openDoor(o)).addTo(questLayer);
+  });
+  return here;
+}
+/* Fit points into the part of the map the panel and card don't cover. */
+function fitQuest(points, maxZoom){
+  const side = isMobile() ? 0 : document.getElementById('panel').getBoundingClientRect().right;
+  const low = isMobile() ? questCard.offsetHeight + 24 : 40, right = isMobile() ? 24 : questCard.offsetWidth + 60;
+  flyToBounds(L.latLngBounds(points), { duration:1.1, maxZoom, paddingTopLeft:[side + 34, 60], paddingBottomRight:[right, low] });
+}
+
+/* ---- Screens ---- */
+function qButton(cls, html, fn){
+  const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.onclick = fn; return b;
+}
+function screen(title, intro){
+  questBody.innerHTML = '';
+  document.getElementById('questTitle').textContent = title;
+  document.getElementById('questScore').textContent = `${points()} pts · ${foundRows().length} found`;
+  if (intro){ const p = document.createElement('p'); p.textContent = intro; questBody.appendChild(p); }
+  questCard.scrollTop = 0;
+  document.getElementById('questTitle').focus({ preventScroll:true });
+}
+function row(...buttons){ const d = document.createElement('div'); d.className = 'btnrow'; d.append(...buttons); questBody.appendChild(d); return d; }
+function openQuest(){
+  if (activeLink) clearLink();
+  map.closePopup(); hideLocBanner();
+  if (isMobile()) setMobileView('map');
+  questOn = true; questCard.hidden = false;
+  document.body.classList.add('quest-on');
+  if (Q.run && Q.run.from) showStep(); else pickQuest();
+}
+function closeQuest(){
+  questOn = false; questCard.hidden = true; questLayer.clearLayers();
+  document.body.classList.remove('quest-on'); renderLogbook();
+}
+function pickQuest(){
+  questLayer.clearLayers();
+  screen('Choose your quest', 'Every place you find is real. Names stay hidden until you open the door.');
+  QUESTS.forEach(x => questBody.appendChild(qButton('qopt', `<span class="qi" aria-hidden="true">${x.icon}</span><span><b>${esc(x.name)}</b><span>${esc(x.line)}</span></span>`, () => pickStyle(x.key))));
+}
+function pickStyle(quest, from){
+  screen('Pick your style', 'This shapes which doors you are shown.');
+  const g = document.createElement('div'); g.className = 'qgrid';
+  STYLES.forEach(x => g.appendChild(qButton('qopt', `<span class="qi" aria-hidden="true">${x.icon}</span><span><b>${esc(x.name)}</b><span>${esc(x.line)}</span></span>`, () => from ? startRun(quest, x.key, from) : pickPlace(quest, x.key))));
+  questBody.appendChild(g);
+  row(miniButton('Back', pickQuest));
+}
+const stateName = k => STATES[k] ? STATES[k].name : ({ AK:'Alaska', HI:'Hawaii', PR:'Puerto Rico', DC:'Washington, DC', GU:'Guam', VI:'U.S. Virgin Islands' })[k] || k;
+const startStates = () => [...new Set(RESOURCES.map(r => r.st))].filter(Boolean).sort((a, b) => stateName(a).localeCompare(stateName(b)));
+/* Start at the entry nearest the middle of the state's entries, so it's always somewhere real. */
+function stateStart(k){
+  const rows = RESOURCES.filter(r => r.st === k), pick = rows.filter(r => !isVague(r)), use = pick.length ? pick : rows;
+  const mid = { lat:use.reduce((n, r) => n + r.lat, 0) / use.length, lng:use.reduce((n, r) => n + r.lng, 0) / use.length };
+  const r = use.reduce((a, b) => milesTo(mid, b) < milesTo(mid, a) ? b : a);
+  return { lat:r.lat, lng:r.lng, label:stateName(k) };
+}
+function pickPlace(quest, style){
+  screen('Where do you start?', '');
+  const go = from => startRun(quest, style, from), buttons = [];
+  if (suggestLoc) buttons.push(miniButton('Near ' + suggestLabel, () => go({ ...suggestLoc, label:suggestLabel })));
+  else if (navigator.geolocation){
+    const b = miniButton('My location', () => {
+      b.textContent = 'Locating…';
+      navigator.geolocation.getCurrentPosition(p => go({ lat:p.coords.latitude, lng:p.coords.longitude, label:'your location' }),
+        () => { b.textContent = 'Location blocked. Pick a state'; }, { timeout:10000, maximumAge:300000 });
+    });
+    buttons.push(b);
+  }
+  buttons.push(miniButton('Surprise me', () => {
+    const pool = RESOURCES.filter(r => !isVague(r)), r = pool[Math.floor(Math.random() * pool.length)];
+    go({ lat:r.lat, lng:r.lng, label:r.city });
+  }));
+  row(...buttons);
+  const label = document.createElement('label'); label.className = 'qstate'; label.textContent = 'Or start in a state ';
+  const sel = document.createElement('select');
+  sel.innerHTML = '<option value="">Choose…</option>' + startStates().map(k => `<option value="${k}">${esc(stateName(k))}</option>`).join('');
+  sel.onchange = () => { if (!sel.value) return; go(stateStart(sel.value)); };
+  label.appendChild(sel); questBody.appendChild(label);
+  row(miniButton('Back', () => pickStyle(quest)));
+}
+function startRun(quest, style, from){
+  /* About half a mile is close enough; don't keep an exact position. */
+  from = { ...from, lat:Number(from.lat.toFixed(2)), lng:Number(from.lng.toFixed(2)) };
+  Q.run = { quest, style, from, stops:[] }; saveQuest(); showStep();
+}
+/* Any entry on the map can be the start of a wander. */
+function questFrom(r){
+  openQuest();
+  pickStyle('open', { lat:r.lat, lng:r.lng, label:r.name });
+}
+function showStep(){
+  const run = Q.run, quest = QUESTS.find(x => x.key === run.quest);
+  if (quest.steps && run.stops.length >= quest.steps.length) return showFinish();
+  const step = quest.steps ? quest.steps[run.stops.length] : { t:'Where next?', d:'Three ways to go from here.' };
+  const style = STYLES.find(x => x.key === run.style);
+  questDoors = doorsFor(run);
+  screen(step.t, step.d);
+  if (quest.steps){
+    const p = document.createElement('div'); p.className = 'qprog'; p.setAttribute('role', 'img'); p.setAttribute('aria-label', `Stop ${run.stops.length + 1} of ${quest.steps.length}`);
+    p.innerHTML = quest.steps.map((_, i) => `<i class="${i < run.stops.length ? 'done' : i === run.stops.length ? 'now' : ''}"></i>`).join('');
+    questBody.prepend(p);
+  }
+  const from = run.stops.length ? byId.get(run.stops[run.stops.length - 1]) : run.from;
+  questDoors.forEach(o => questBody.appendChild(qButton('qopt door', `<span class="qi" style="--cc:${CATEGORIES[o.r.category].color}" aria-hidden="true">?</span><span><b>${esc(o.kind)}</b><span>${esc(CATEGORIES[o.r.category].label)} · ${fmtMiles(o.d)}${o.d >= 1 ? ' ' + heading(from, o.r) : ''}</span><span>Clue: ${esc(clueFor(o.r, style))}</span></span>`, () => openDoor(o))));
+  row(miniButton('New quest', () => { Q.run = null; saveQuest(); pickQuest(); }), miniButton('Logbook', showLogbook));
+  const here = drawQuest(run, questDoors);
+  fitQuest([here, ...questDoors.map(o => [o.r.lat, o.r.lng])], 11);
+}
+function openDoor(o){
+  const run = Q.run, r = o.r, id = resourceId(r), before = BADGES.filter(b => b.ok(foundRows()));
+  const isNew = !Q.found[id];
+  run.stops.push(id); if (isNew) Q.found[id] = TODAY_YMD;
+  const quest = QUESTS.find(x => x.key === run.quest);
+  if (quest.steps && run.stops.length === quest.steps.length) Q.wins[run.quest] = TODAY_YMD;
+  saveQuest(); renderLogbook();
+  reveal(r, isNew, BADGES.filter(b => b.ok(foundRows()) && !before.includes(b)));
+  drawQuest(run, []); fitQuest([[r.lat, r.lng]], 11);
+}
+function reveal(r, isNew, badges){
+  screen(r.name, '');
+  const id = resourceId(r), d = document.createElement('div'); d.className = 'qreveal';
+  d.innerHTML = `<div class="qtag">${isNew ? 'New discovery · +10' : 'You have been past here before'}</div>
+    <div class="qmeta"><span class="dot" style="background:${CATEGORIES[r.category].color}"></span>${esc(CATEGORIES[r.category].label)} · ${esc(r.city)}</div>
+    ${r.when ? `<div class="qmeta">${esc(r.when)}</div>` : ''}${r.notes ? `<p class="qnotes">${esc(r.notes)}</p>` : ''}
+    ${badges.map(b => `<div class="qbadge"><span aria-hidden="true">${b.icon}</span> Badge earned: <b>${esc(b.name)}</b></div>`).join('')}`;
+  questBody.appendChild(d);
+  const links = linkedPlaces(r);
+  if (links.length){ const p = document.createElement('p'); p.textContent = `This opens a path to ${links.slice(0, 2).map(x => x.name).join(' and ')}${links.length > 2 ? ` and ${links.length - 2} more` : ''}.`; questBody.appendChild(p); }
+  const save = miniButton(favorites.has(id) ? '★ Saved' : '☆ Save to My list', () => { toggleFavorite(r); save.textContent = favorites.has(id) ? '★ Saved' : '☆ Save to My list'; });
+  const been = miniButton(Q.been[id] ? '✓ Been there' : 'I have been here', () => {
+    if (Q.been[id]) delete Q.been[id]; else Q.been[id] = TODAY_YMD;
+    saveQuest(); renderLogbook(); been.textContent = Q.been[id] ? '✓ Been there' : 'I have been here';
+    document.getElementById('questScore').textContent = `${points()} pts · ${foundRows().length} found`;
+  });
+  const next = miniButton('Keep going', showStep); next.classList.add('primary');
+  row(next, miniButton('Full details', () => openResource(r)), save, been);
+}
+function showFinish(){
+  const run = Q.run, stops = run.stops.map(id => byId.get(id)).filter(Boolean);
+  const total = stops.reduce((n, r, i) => n + milesTo(i ? stops[i - 1] : run.from, r), 0);
+  screen('Quest complete', `${stops.length} real places, ${uniq(stops.map(r => r.st))} ${uniq(stops.map(r => r.st)) === 1 ? 'state' : 'states'}, ${fmtMiles(total)} as the crow flies. Tap any stop to look closer.`);
+  stops.forEach((r, i) => { const b = stopButton(r, r.city); b.querySelector('b').prepend(`${i + 1}. `); questBody.appendChild(b); });
+  const dated = stops.filter(r => r.next && !isPast(r));
+  const again = miniButton('New quest', () => { Q.run = null; saveQuest(); pickQuest(); }); again.classList.add('primary');
+  row(again, miniButton('Keep wandering', () => { const last = stops[stops.length - 1]; startRun('open', run.style, { lat:last.lat, lng:last.lng, label:last.name }); }),
+    miniButton('Save all to My list', () => stops.forEach(r => { if (!favorites.has(resourceId(r))) toggleFavorite(r); })),
+    ...(dated.length ? [miniButton(`Add ${plural(dated.length, 'event')} to calendar`, () => downloadIcs(dated, 'quest'))] : []));
+  drawQuest(run, []); fitQuest([[run.from.lat, run.from.lng], ...stops.map(r => [r.lat, r.lng])], 10);
+}
+
+/* ---- Logbook (in the Explore tab) ---- */
+function showLogbook(){
+  setPanelTab('explore');
+  if (isMobile()) setMobileView('list');
+  document.getElementById('questHome').scrollIntoView({ block:'start' });
+}
+function renderLogbook(){
+  const el = document.getElementById('questLog'), f = foundRows();
+  const bar = (label, n, of) => `<div class="qbar"><span>${label}</span><span class="qtrack"><i style="width:${Math.min(100, n / of * 100)}%"></i></span><span>${n} / ${of}</span></div>`;
+  el.innerHTML = '';
+  const playing = Q.run && Q.run.from;
+  const play = miniButton(playing ? 'Continue your quest' : 'Start a quest', openQuest); play.classList.add('primary');
+  const top = document.createElement('div'); top.className = 'btnrow'; top.appendChild(play);
+  if (playing) top.appendChild(miniButton('New quest', () => { Q.run = null; saveQuest(); openQuest(); }));
+  el.appendChild(top);
+  if (!f.length && !beenRows().length) return;
+  const d = document.createElement('div');
+  d.innerHTML = `<div class="sg-head" style="margin-top:14px">${points()} points · ${plural(f.length, 'place')} discovered</div>`
+    + bar('States', uniq(f.map(r => r.st)), uniq(RESOURCES.map(r => r.st))) + bar('Kinds of place', uniq(f.map(r => r.category)), Object.keys(CATEGORIES).length)
+    + bar('Cons', f.filter(r => r.category === 'con').length, RESOURCES.filter(r => r.category === 'con').length)
+    + bar('Schools', f.filter(r => r.category === 'school').length, RESOURCES.filter(r => r.category === 'school').length)
+    + `<ul class="qbadges">${BADGES.map(b => { const ok = b.ok(f); return `<li class="${ok ? 'got' : ''}"><span aria-hidden="true">${b.icon}</span><span><b>${esc(b.name)}</b><span>${ok ? 'Earned' : esc(b.how)}</span></span></li>`; }).join('')}</ul>`;
+  el.appendChild(d);
+  const det = document.createElement('details'); det.className = 'trail';
+  det.innerHTML = '<summary>Places you have discovered</summary>';
+  f.slice(-50).reverse().forEach(r => det.appendChild(stopButton(r, r.city)));
+  el.appendChild(det);
+  const foot = document.createElement('div'); foot.className = 'btnrow'; foot.style.marginTop = '10px';
+  /* Two taps to erase, since it can't be undone. */
+  const wipe = miniButton('Reset progress', () => {
+    if (!wipe.dataset.sure){ wipe.dataset.sure = '1'; wipe.textContent = 'Tap again to erase everything'; setTimeout(() => { delete wipe.dataset.sure; wipe.textContent = 'Reset progress'; }, 4000); return; }
+    Object.assign(Q, { found:{}, been:{}, wins:{}, run:null }); saveQuest(); closeQuest();
+  });
+  foot.appendChild(wipe); el.appendChild(foot);
+}
+document.getElementById('questClose').onclick = closeQuest;
+document.getElementById('tabPlay').onclick = openQuest;
+document.getElementById('tabPlayM').onclick = openQuest;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && questOn && !document.querySelector('.leaflet-popup')) closeQuest(); });
+renderLogbook();
+if (new URLSearchParams(OPENED_WITH).has('play')) openQuest();

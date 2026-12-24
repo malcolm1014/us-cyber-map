@@ -39,6 +39,7 @@ statewide anchors are repeated here).
 | File | What it is |
 |---|---|
 | `index.html` | The whole app — Leaflet + markercluster from CDN, no build step, no API keys |
+| `quest.js` | Quest mode — the discovery game. Reads `data.js`; progress is kept only in the visitor's browser |
 | `data.js` | **The only file you edit** to add/remove/fix resources |
 | `regions.js` | Generated region borders (5 US super-regions from state polygons) |
 | `scripts/make-regions.js` | Regenerates `regions.js` from a `us-states.json` GeoJSON |
