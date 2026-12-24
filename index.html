@@ -203,7 +203,7 @@
 
   /* Upcoming digest */
   .uprow{
-    display:grid; grid-template-columns:52px 1fr; gap:10px; align-items:baseline;
+    display:grid; grid-template-columns:62px 1fr; gap:8px; align-items:baseline;
     width:100%; text-align:left; cursor:pointer; color:var(--text);
     background:none; border:none; font-family:var(--sans);
     padding:4px 0; transition:opacity .15s ease;
@@ -531,15 +531,23 @@
        favorite/share buttons, and focus management all keep working
        unchanged; only autoPan is disabled for mobile popups in JS since a
        viewport-docked sheet has nothing for the map to pan toward. */
+    /* z-index: once reparented to the map container the sheet is a sibling of
+       Leaflet's panes (z 400) and controls (z 1000), and without one it opens
+       underneath the map, invisible. */
     .leaflet-popup{
-      position:fixed !important; left:0 !important; right:0 !important;
+      z-index:1250; position:fixed !important; left:0 !important; right:0 !important;
       bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom)) !important; top:auto !important;
       margin:0 !important; transform:none !important; width:100% !important; max-width:100% !important;
       animation:sheetUp .22s ease-out;
     }
     .leaflet-popup-tip-container{ display:none; }
     .leaflet-popup-content-wrapper{ border-radius:16px 16px 0 0 !important; }
-    .leaflet-popup-content{ max-height:60vh; overflow-y:auto; margin:16px 18px; }
+    /* Leaflet measures the content before the sheet is full width and pins that
+       narrow width inline, so override it. */
+    .leaflet-popup-content{ width:auto !important; max-height:60vh; overflow-y:auto; margin:16px 18px; }
+    .leaflet-popup-content .popup{ padding-top:18px; }
+    .leaflet-container a.leaflet-popup-close-button{ width:44px; height:40px; font-size:22px; line-height:40px; }
+    body.popup-open #credit-badge{ display:none; }
     @keyframes sheetUp{ from{ transform:translateY(100%); } to{ transform:translateY(0); } }
   }
   @media (prefers-reduced-motion: reduce){
@@ -657,6 +665,81 @@
   }
   #contribute a.contrib:hover{ border-color:var(--accent); color:var(--accent); }
   #contribute .contrib-note{ margin-top:8px; font-size:.72rem; color:var(--muted); line-height:1.45; }
+
+  /* ===== Around you, year strip, connected events ===== */
+  .label .soft{ opacity:.55; font-weight:400; }
+  .btnrow{ display:flex; flex-wrap:wrap; gap:6px; }
+  .minibtn{
+    cursor:pointer; font-family:var(--sans); font-size:.74rem; font-weight:500; color:var(--text);
+    background:var(--glass-2); border:1px solid var(--line); border-radius:9px; padding:7px 11px;
+    transition:border-color .18s ease;
+  }
+  .minibtn:hover, .minibtn[aria-pressed="true"]{ border-color:var(--accent); }
+  .minibtn[aria-pressed="true"]{ color:var(--accent); }
+  .minibtn:focus-visible, .sg-row:focus-visible, .mo:focus-visible, .stop:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .hint{ font-size:.74rem; color:var(--muted); line-height:1.45; margin-bottom:9px; }
+  .sg-head{ font-size:.92rem; font-weight:700; margin-bottom:8px; }
+  .sg-group{ margin-top:13px; }
+  .sg-group h3{ font-size:.76rem; font-weight:700; margin-bottom:3px; }
+  .sg-row{
+    display:grid; grid-template-columns:8px 1fr; gap:9px; align-items:baseline; width:100%; text-align:left;
+    background:none; border:none; color:var(--text); font-family:var(--sans); cursor:pointer; padding:5px 0;
+  }
+  .sg-row:hover .sg-n{ text-decoration:underline; }
+  .sg-row .dot{ width:8px; height:8px; border-radius:50%; }
+  .sg-n{ display:block; font-size:.78rem; font-weight:500; line-height:1.3; }
+  .sg-m{ display:block; font-size:.7rem; color:var(--muted); line-height:1.4; margin-top:1px; }
+  #year{ display:grid; grid-template-columns:repeat(12,1fr); gap:2px; }
+  .mo{
+    display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; height:78px; min-width:0;
+    background:none; border:none; padding:0; cursor:pointer; color:var(--muted); font-family:var(--mono); font-size:.58rem; border-radius:4px;
+  }
+  .mo .bar{ width:100%; max-width:20px; border-radius:4px 4px 0 0; background:var(--accent); opacity:.6; }
+  .mo:hover .bar{ opacity:.85; }
+  .mo[aria-pressed="true"]{ color:var(--text); font-weight:500; }
+  .mo[aria-pressed="true"] .bar{ opacity:1; }
+  .mo:disabled{ cursor:default; opacity:.45; }
+  #yearNote{ font-size:.72rem; color:var(--muted); margin-top:8px; }
+  .trail{ border-top:1px solid var(--line); padding:8px 0; }
+  .trail > summary{ cursor:pointer; font-size:.8rem; font-weight:700; line-height:1.35; }
+  .trail > summary:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+  .trail > summary span{ display:block; font-size:.7rem; font-weight:400; color:var(--muted); }
+  .trail p{ font-size:.74rem; line-height:1.45; margin:7px 0; color:var(--text); }
+  .stop{
+    display:flex; justify-content:space-between; gap:10px; width:100%; text-align:left; cursor:pointer;
+    background:none; border:none; color:var(--text); font-family:var(--sans); font-size:.75rem; padding:4px 0;
+  }
+  .stop:hover b{ text-decoration:underline; }
+  .stop b{ font-weight:500; }
+  .stop span{ color:var(--muted); font-size:.7rem; text-align:right; flex:none; max-width:45%; }
+  .popup .linked{ margin-top:9px; border-top:1px solid var(--line); padding-top:8px; font-size:.74rem; line-height:1.4; }
+  .popup .linked .lk-t{ font-weight:700; }
+  .popup .linked .btnrow{ margin-top:6px; }
+  .popup .linked .minibtn{ font-size:.7rem; padding:5px 9px; }
+  #linkCard{
+    position:fixed; z-index:1250; left:50%; bottom:24px; transform:translateX(-50%);
+    width:min(340px, calc(100vw - 24px)); max-height:44vh; overflow:auto; padding:13px 15px;
+    background:#0C111A; border:1px solid var(--line); border-radius:13px; color:var(--text);
+  }
+  #linkCard[hidden]{ display:none; }
+  #linkCard h2{ font-size:.9rem; }
+  #linkCard h2, #linkCard p{ padding-right:34px; }
+  /* Quiet the everyday pins while a connection is on screen so its lines read. */
+  body.link-trail .cluster, body.link-trail .pin{ opacity:.45; }
+  body.link-net .cluster, body.link-net .pin{ opacity:.1; pointer-events:none; }
+  #linkCard p{ font-size:.75rem; color:var(--muted); line-height:1.45; margin:5px 0 7px; }
+  #linkClose{ position:absolute; top:8px; right:8px; background:none; border:none; color:var(--muted); font-size:1rem; padding:5px 8px; cursor:pointer; }
+  #linkClose:focus-visible{ outline:2px solid var(--accent); }
+  .stopnum{
+    width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--gold); color:#070B12;
+    font:700 12px var(--sans); border:2px solid #070B12;
+  }
+  @media (max-width:760px){
+    #linkCard{ bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px); max-height:36vh; }
+    body.mobile-list-active #linkCard, body.popup-open #linkCard{ display:none; }
+    .minibtn{ min-height:40px; }
+    .sg-row, .stop{ min-height:40px; }
+  }
 </style>
 </head>
 <body>
@@ -680,6 +763,24 @@
     <div class="label">New here? <span style="opacity:.55; font-weight:400">— pick a path to start</span></div>
     <div id="personas"></div>
     <div id="personaSteps" aria-live="polite"></div>
+  </div>
+
+  <div class="pad hairline" id="aroundYou">
+    <div class="label">Around you <span class="soft">— places and events to try</span></div>
+    <div id="suggest"></div>
+  </div>
+
+  <div class="pad hairline" id="connected">
+    <div class="label">Connected events <span class="soft">— one trip, more than one event</span></div>
+    <div id="trails"></div>
+    <div class="label" style="margin:14px 0 8px">Networks <span class="soft">— see a whole community at once</span></div>
+    <div id="networks" class="btnrow"></div>
+  </div>
+
+  <div class="pad hairline" id="yearwrap">
+    <div class="label">Next 12 months <span class="soft">— tap a month to filter</span></div>
+    <div id="year" role="group" aria-label="Dated events per month"></div>
+    <div id="yearNote" aria-live="polite"></div>
   </div>
 
   <div class="pad hairline" id="upwrap" style="display:none">
@@ -755,6 +856,12 @@
   <button id="tabMap" role="tab" aria-pressed="true" aria-controls="map"><span class="ico" aria-hidden="true">◈</span>Map</button>
   <button id="tabList" role="tab" aria-pressed="false" aria-controls="panel"><span class="ico" aria-hidden="true">☰</span>List</button>
 </nav>
+
+<section id="linkCard" aria-labelledby="linkTitle" hidden>
+  <button id="linkClose" type="button" aria-label="Close connected view">✕</button>
+  <h2 id="linkTitle"></h2>
+  <div id="linkBody"></div>
+</section>
 
 <div id="locBanner" role="region" aria-label="Use your location">
   <div class="lb-text">Find hacker cons, meetups, and spaces closest to you right now?</div>
@@ -949,11 +1056,20 @@ const TODAY_YMD = ymd(TODAY);
    ("Aug 6–9, 2026"). Parse that range so isPast/isOngoing reflect the whole event,
    not just day one; otherwise a multi-day con vanishes from Upcoming and gets
    flagged "dates have passed" the moment it begins. */
+const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
 function conEndYMD(r){
   if (!r.next) return null;
-  if (!r.when) return r.next;
-  const m = r.when.split(",")[0].match(/(\d{1,2})\s*[–-]\s*(\d{1,2})/);
-  return m ? r.next.slice(0, 8) + String(parseInt(m[2], 10)).padStart(2, "0") : r.next;
+  /* Find the "Mon D–D" or "Mon D – Mon D" range that begins on `next`. Matching
+     on the start day skips training/pre-con ranges that `when` may also list. */
+  const re = /\b([A-Z][a-z]{2})[a-z]*\.?\s+(\d{1,2})\s*[–-]\s*(?:([A-Z][a-z]{2})[a-z]*\.?\s+)?(\d{1,2})\b/g;
+  const y = Number(r.next.slice(0, 4)), sm = Number(r.next.slice(5, 7)), sd = Number(r.next.slice(8));
+  for (const m of (r.when || "").matchAll(re)){
+    if (MONTHS.indexOf(m[1].toLowerCase()) + 1 !== sm || Number(m[2]) !== sd) continue;
+    const em = m[3] ? MONTHS.indexOf(m[3].toLowerCase()) + 1 : sm;
+    if (!em) continue;
+    return (em < sm ? y + 1 : y) + "-" + String(em).padStart(2, "0") + "-" + m[4].padStart(2, "0");
+  }
+  return r.next;
 }
 function isPast(r){ return r.next && conEndYMD(r) < TODAY_YMD; }
 function isOngoing(r){ return r.category === "con" && r.next && r.next <= TODAY_YMD && TODAY_YMD <= conEndYMD(r); }
@@ -969,6 +1085,9 @@ function milesTo(a, b){
   const s = Math.sin(dLat/2)**2 + Math.cos(toR(a.lat)) * Math.cos(toR(b.lat)) * Math.sin(dLng/2)**2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
+/* Listings that give only a state and no address sit on a stand-in pin, so a
+   distance to them means nothing: never suggest them or quote their mileage. */
+function isVague(r){ return !r.address && /^[A-Z]{2}$/.test(r.city); }
 function isMobile(){ return window.matchMedia('(max-width:760px)').matches; }
 /* Deterministic per-resource id from stable fields — no entries carry a real
    id (see data.js), so this stands in for one wherever a stable reference is
@@ -979,25 +1098,29 @@ function resourceId(r){ return (r.name + "|" + r.city + "|" + r.st).toLowerCase(
 /* ---- Add-to-calendar: build a minimal all-day VEVENT and download it,
    entirely client-side (Blob), no library, no backend. Only offered on dated,
    not-yet-past entries. All-day DTEND is exclusive, so it's the last day + 1. */
-function downloadIcs(r){
-  if (!r.next) return;
+function downloadIcs(list, filename){
+  const events = [].concat(list).filter(r => r.next);
+  if (!events.length) return;
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const escIcs = s => String(s).replace(/([,;\\])/g, "\\$1").replace(/\r\n|\r|\n/g, "\\n");
+  const vevent = r => {
   const start = r.next.replace(/-/g, "");
   const endInclusive = conEndYMD(r) || r.next;
   const end = ymd(new Date(parseISO(endInclusive).getTime() + 86400000)).replace(/-/g, "");
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const escIcs = s => String(s).replace(/([,;\\])/g, "\\$1").replace(/\r\n|\r|\n/g, "\\n");
   const uid = resourceId(r).replace(/[^a-z0-9]+/g, "-") + "-" + start + "@us-cyber-map";
   const desc = [r.when, r.notes, r.url].filter(Boolean).join(" — ");
-  const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//US Cyber Map//EN", "CALSCALE:GREGORIAN",
+  return [
     "BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + stamp,
     "DTSTART;VALUE=DATE:" + start, "DTEND;VALUE=DATE:" + end,
     "SUMMARY:" + escIcs(r.name),
     "LOCATION:" + escIcs(r.address ? r.address + ", " + r.city : r.city),
     desc ? "DESCRIPTION:" + escIcs(desc) : null,
     r.url ? "URL:" + r.url : null,
-    "END:VEVENT", "END:VCALENDAR",
+    "END:VEVENT",
   ].filter(Boolean);
+  };
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//US Cyber Map//EN", "CALSCALE:GREGORIAN",
+    ...events.flatMap(vevent), "END:VCALENDAR"];
   /* RFC 5545: content lines max out at 75 octets; continuations start with a space. */
   const enc = new TextEncoder();
   const fold = line => {
@@ -1013,7 +1136,7 @@ function downloadIcs(r){
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = (resourceId(r).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event") + ".ics";
+  a.download = ((filename || resourceId(events[0])).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event") + ".ics";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -1024,7 +1147,7 @@ function downloadIcs(r){
 function fillRelated(container, r){
   if (r._related === undefined){
     r._related = RESOURCES
-      .filter(x => x !== r && x.category !== r.category)
+      .filter(x => x !== r && x.category !== r.category && !isVague(x))
       .map(x => ({ x, d: milesTo(r, x) }))
       .filter(o => o.d <= 75)
       .sort((a, b) => a.d - b.d)
@@ -1417,6 +1540,7 @@ const markers = RESOURCES.map(r => {
       <a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener" style="margin-left:${r.url ? "10" : "0"}px">Directions ↗</a>
       <button type="button" class="share-btn linklike" style="margin-left:10px">Share ↗</button>
       ${(r.next && !isPast(r)) ? `<button type="button" class="cal-btn linklike" style="margin-left:10px"><span aria-hidden="true">📅</span> Add to calendar</button>` : ""}
+      <div class="linked" style="display:none"></div>
       <div class="related" style="display:none"></div>
       <div style="margin-top:8px"><a href="${esc(reportUrl)}" target="_blank" rel="noopener" style="font-size:.68rem; opacity:.6"><span aria-hidden="true">⚑</span> Report incorrect info</a></div>
     </div>`, { maxWidth: 320, maxHeight: 420, autoPan: !isMobile() });
@@ -1486,6 +1610,8 @@ map.on('popupopen', e => {
 
   const relEl = el.querySelector('.related');
   if (relEl) fillRelated(relEl, data);
+  const linkEl = el.querySelector('.linked');
+  if (linkEl) fillLinked(linkEl, data);
 
   /* Live "open now" status for spaces that publish a SpaceAPI endpoint
      (https://spaceapi.io) — fetched on demand when the popup opens, not
@@ -1532,6 +1658,7 @@ let searchTerm = "";
 let openNowFilter = false;
 let myListFilter = false;
 let beginnerFilter = false;
+let activeMonth = null;            // "YYYY-MM", or null for no month filter
 
 /* Saved/favorited entries — personal, browser-local, not part of the
    shareable URL state (same treatment as near-me's location, which is also
@@ -1589,6 +1716,7 @@ function visible(r){
     && (!openNowFilter || spaceApiStatus.get(r) === true)
     && (!myListFilter || favorites.has(resourceId(r)))
     && (!beginnerFilter || r.beginner === true)
+    && (activeMonth === null || inMonth(r, activeMonth))
     && (enabledTopics.size === 0 || (r.topics || []).some(t => enabledTopics.has(t))
         || (r.talks || []).some(tk => (tk.topics || []).some(t => enabledTopics.has(t)))
         || (r.events || []).some(ev => (ev.topics || []).some(t => enabledTopics.has(t))));
@@ -1600,13 +1728,15 @@ function refresh(){
   let shown = markers.filter(m => visible(m._data));
   clusters.clearLayers();
   clusters.addLayers(shown);
-  if (userLoc) shown = shown.slice().sort((a, b) =>
-    milesTo(userLoc, a._data) - milesTo(userLoc, b._data));
+  if (userLoc){
+    const far = m => isVague(m._data) ? Infinity : milesTo(userLoc, m._data);
+    shown = shown.map(m => ({ m, d: far(m) })).sort((a, b) => a.d === b.d ? 0 : a.d - b.d).map(o => o.m);
+  }
   shown.forEach(m => {
     const r = m._data, cat = CATEGORIES[r.category];
     const live = isOngoing(r);
     const dotColor = live ? 'var(--gold)' : cat.color;
-    const dist = userLoc ? Math.round(milesTo(userLoc, r)) + " mi · " : "";
+    const dist = userLoc && !isVague(r) ? Math.round(milesTo(userLoc, r)) + " mi · " : "";
     const el = document.createElement('button');
     el.className = 'item';
     el.style.setProperty('--cc', dotColor);
@@ -1628,7 +1758,7 @@ function refresh(){
   document.getElementById('clearFilters').hidden = !(
     enabledCats.size !== Object.keys(CATEGORIES).length
     || enabledTopics.size > 0 || enabledCerts.size > 0 || searchTerm !== ""
-    || openNowFilter || myListFilter || beginnerFilter
+    || openNowFilter || myListFilter || beginnerFilter || activeMonth !== null
   );
 }
 
@@ -1823,6 +1953,8 @@ function syncUrl(){
   if (searchTerm) p.set('q', searchTerm);
   if (openNowFilter) p.set('open', '1');
   if (beginnerFilter) p.set('bg', '1');
+  if (activeMonth) p.set('mo', activeMonth);
+  if (activeLink) p.set(activeLink.type, activeLink.key);
   const qs = p.toString();
   history.replaceState(null, '', qs ? '?' + qs : location.pathname);
 }
@@ -1862,6 +1994,7 @@ function applyUrlState(){
     beginnerFilter = true;
     beginnerBtn.setAttribute('aria-pressed', 'true');
   }
+  if (/^\d{4}-\d{2}$/.test(p.get('mo') || '')){ activeMonth = p.get('mo'); renderYear(); }
   const r = Number(p.get('r'));
   if (REGIONS[r]) selectRegion(r);
   const s = p.get('s');
@@ -1870,6 +2003,9 @@ function applyUrlState(){
      passes the current filters — revealMarker() already falls back to a
      standalone popup+flyTo when the marker isn't in the visible cluster
      set, so a shared link still works even if its filters don't apply. */
+  const trail = TRAILS.find(x => x.key === p.get('trail'));
+  const net = NETWORKS.find(x => x.key === p.get('net'));
+  if (trail) showTrail(trail); else if (net) showNetwork(net);
   if (p.has('pin')){
     const id = p.get('pin');
     const m = markers.find(x => resourceId(x._data) === id);
@@ -1909,6 +2045,7 @@ if (upcoming.length){
     const yr = d.getFullYear() !== TODAY.getFullYear() ? " ’" + String(d.getFullYear()).slice(2) : "";
     const el = document.createElement('button');
     el.className = 'uprow' + (live ? ' live' : '');
+    el._r = r;
     el.innerHTML = `<span class="d">${live ? 'NOW' : d.toLocaleDateString('en-US', {month:'short', day:'numeric'}) + yr}</span>
                     <span class="n">${live ? '<span class="live-dot" aria-hidden="true">● </span>' : ''}${esc(r.name)}</span>`;
     el.onclick = () => { const m = markers.find(x => x._data === r); if (m) revealMarker(m); };
@@ -1958,6 +2095,7 @@ document.getElementById('clearFilters').onclick = () => {
   openNowFilter = false; openNowBtn.setAttribute('aria-pressed', 'false');
   myListFilter = false; myListBtn.setAttribute('aria-pressed', 'false');
   beginnerFilter = false; beginnerBtn.setAttribute('aria-pressed', 'false');
+  activeMonth = null; renderYear();
   hidePersonaSteps();
   syncUrl();
   refresh();
@@ -2030,7 +2168,7 @@ document.querySelectorAll('#panel .label').forEach(el => {
 /* ============ NEAR ME (geolocation → distance sort) ============ */
 let userLoc = null, userMarker = null;
 const nearBtn = document.getElementById('nearme');
-function setUserLoc(lat, lng){
+function setUserLoc(lat, lng, label){
   userLoc = { lat, lng };
   nearBtn.setAttribute('aria-pressed', 'true');
   nearBtn.textContent = "◎ Near me — on";
@@ -2045,6 +2183,8 @@ function setUserLoc(lat, lng){
   // jump straight to the sorted-by-distance list instead of leaving the
   // result on a tab that's about to be hidden behind the Map view.
   if (isMobile()) setMobileView('list');
+  suggestAt({ lat, lng }, label || "your location");
+  document.getElementById('aroundYou').scrollIntoView({ block:'start', behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
 }
 /* Manual fallback for denied/unavailable geolocation — click the map to set
    your own reference point directly, no geocoding round-trip needed.
@@ -2067,6 +2207,7 @@ nearBtn.onclick = () => {
     nearBtn.setAttribute('aria-pressed', 'false');
     nearBtn.textContent = "◎ Near me";
     if (userMarker){ map.removeLayer(userMarker); userMarker = null; }
+    suggestAt(null);
     refresh();
     return;
   }
@@ -2123,7 +2264,7 @@ async function geocodeAndGo(){
     const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query));
     const results = await res.json();
     if (results && results[0]){
-      setUserLoc(parseFloat(results[0].lat), parseFloat(results[0].lon));
+      setUserLoc(parseFloat(results[0].lat), parseFloat(results[0].lon), String(results[0].display_name || query).split(',')[0]);
       locSearchForm.hidden = true;
       searchLocBtn.setAttribute('aria-pressed', 'false');
       searchLocBtn.setAttribute('aria-expanded', 'false');
@@ -2186,6 +2327,323 @@ document.getElementById('lbNo').addEventListener('click', () => {
   setLocChoice('no');
   hideLocBanner();
 });
+
+/* ============ CONNECTED EVENTS + COMMUNITIES ============
+   Data lives in data.js (EVENT_TRAILS / COMMUNITIES). The typeof guards keep
+   the map working if a visitor's cached data.js predates those lists. */
+const byName = new Map(RESOURCES.map(r => [r.name, r]));
+const TRAILS = (typeof EVENT_TRAILS === 'undefined' ? [] : EVENT_TRAILS)
+  .map(x => ({ ...x, rows: x.stops.map(n => byName.get(n)).filter(Boolean) }))
+  .filter(x => x.rows.length > 1);
+const NETWORKS = (typeof COMMUNITIES === 'undefined' ? [] : COMMUNITIES).map(c => {
+  const re = new RegExp(c.match);
+  return { ...c, heads: c.flagships.map(n => byName.get(n)).filter(Boolean),
+           groups: RESOURCES.filter(r => r.category === 'meetup' && re.test(r.name)) };
+}).filter(c => c.heads.length && c.groups.length);
+
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+function fmtDates(r){
+  if (!r.next || isPast(r)) return "Dates not announced";
+  const f = d => parseISO(d).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  const end = conEndYMD(r), y = r.next.slice(0, 4);
+  if (end === r.next) return f(r.next) + ", " + y;
+  return f(r.next) + "–" + (end.slice(5, 7) === r.next.slice(5, 7) ? Number(end.slice(8)) : f(end)) + ", " + y;
+}
+function fmtMiles(d){ return d < 1 ? "under 1 mi" : Math.round(d).toLocaleString('en-US') + " mi"; }
+const datedStops = trail => trail.rows.filter(r => r.next && !isPast(r));
+const trailOf = r => TRAILS.find(x => x.rows.includes(r));
+const networkOf = r => NETWORKS.find(c => c.groups.includes(r) || c.heads.includes(r));
+function openResource(r){ const m = markers.find(x => x._data === r); if (m) revealMarker(m); }
+
+/* Separate events close enough in place and time to combine: within 60 miles,
+   with at most 3 days between one ending and the other starting. */
+function sameTrip(r){
+  if (!r.next || isPast(r)) return [];
+  const trail = trailOf(r), DAY = 86400000;
+  const gap = (a, b) => (parseISO(b.next) - parseISO(conEndYMD(a))) / DAY;
+  return RESOURCES.filter(x => x !== r && x.next && !isPast(x) && !(trail && trail.rows.includes(x))
+      && gap(r, x) <= 3 && gap(x, r) <= 3 && milesTo(r, x) <= 60)
+    .sort((a, b) => a.next.localeCompare(b.next)).slice(0, 4);
+}
+
+function stopButton(r, detail){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'stop';
+  b.innerHTML = `<b>${esc(r.name)}</b><span>${esc(detail)}</span>`;
+  b.onclick = () => openResource(r);
+  return b;
+}
+function miniButton(text, fn){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'minibtn'; b.textContent = text; b.onclick = fn;
+  return b;
+}
+function trailButtons(trail){
+  const row = document.createElement('div'); row.className = 'btnrow';
+  row.appendChild(miniButton('Show on map', () => showTrail(trail)));
+  const dated = datedStops(trail);
+  if (dated.length) row.appendChild(miniButton(dated.length > 1 ? `Add ${dated.length} to calendar` : 'Add to calendar', () => downloadIcs(dated, trail.name)));
+  return row;
+}
+
+function fillLinked(box, r){
+  box.innerHTML = '';
+  const section = (title, text) => {
+    const d = document.createElement('div');
+    d.innerHTML = `<div class="lk-t">${esc(title)}</div>${text ? `<div>${esc(text)}</div>` : ''}`;
+    if (box.children.length) d.style.marginTop = '10px';
+    box.appendChild(d); return d;
+  };
+  const trail = trailOf(r), net = networkOf(r), near = sameTrip(r);
+  if (trail){
+    const d = section('Part of ' + trail.name, trail.why);
+    trail.rows.filter(x => x !== r).forEach(x => d.appendChild(stopButton(x, fmtDates(x))));
+    d.appendChild(trailButtons(trail));
+  }
+  if (net){
+    const isHead = net.heads.includes(r);
+    const d = section(isHead ? `${net.groups.length} local groups in this network` : 'Leads to a bigger event', isHead ? net.name + ' near you meet year-round.' : net.blurb);
+    if (!isHead) net.heads.forEach(h => d.appendChild(stopButton(h, fmtDates(h))));
+    const row = document.createElement('div'); row.className = 'btnrow';
+    row.appendChild(miniButton('Show the network', () => showNetwork(net)));
+    d.appendChild(row);
+  }
+  if (near.length){
+    const d = section('Also around then', 'Separate events nearby at about the same time.');
+    near.forEach(x => d.appendChild(stopButton(x, fmtDates(x))));
+  }
+  box.style.display = box.children.length ? '' : 'none';
+}
+
+/* ---- Map overlay: numbered stops for a trail, arcs for a network ---- */
+let activeLink = null, linkRun = 0;
+const linkLayer = L.layerGroup().addTo(map);
+const linkRenderer = L.canvas({ padding:.3 });
+const linkCard = document.getElementById('linkCard');
+const linkBody = document.getElementById('linkBody');
+function clearLink(){
+  linkRun++; activeLink = null; linkLayer.clearLayers(); linkCard.hidden = true;
+  document.body.classList.remove('link-trail', 'link-net'); syncUrl();
+}
+function openLink(type, x, title, text){
+  clearLink();
+  map.closePopup();
+  if (isMobile()) setMobileView('map');
+  activeLink = { type, key: x.key }; document.body.classList.add('link-' + type); syncUrl();
+  document.getElementById('linkTitle').textContent = title;
+  linkBody.innerHTML = `<p>${esc(text)}</p>`;
+  linkCard.hidden = false; linkCard.scrollTop = 0;
+  document.getElementById('linkClose').focus({ preventScroll:true });
+}
+document.getElementById('linkClose').onclick = clearLink;
+map.on('popupopen', () => document.body.classList.add('popup-open'));
+map.on('popupclose', () => document.body.classList.remove('popup-open'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !linkCard.hidden) clearLink(); });
+
+/* Keep the fitted area clear of the side panel and the card. */
+function fitLink(points, maxZoom){
+  const side = isMobile() ? 0 : document.getElementById('panel').getBoundingClientRect().right;
+  flyToBounds(L.latLngBounds(points), { duration:.8, maxZoom,
+    paddingTopLeft:[side + 40, 130], paddingBottomRight:[50, linkCard.offsetHeight + 50] });
+}
+function showTrail(trail){
+  openLink('trail', trail, trail.name, trail.why);
+  const pts = trail.rows.map(r => [r.lat, r.lng]);
+  L.polyline(pts, { color:getCSS('--gold'), weight:3, dashArray:'6 7', interactive:false }).addTo(linkLayer);
+  trail.rows.forEach((r, i) => {
+    /* Fan the numbers out so stops in the same building stay readable. */
+    L.marker(pts[i], { icon: L.divIcon({ className:'', iconSize:[22,22], iconAnchor:[11 - (i - (pts.length - 1) / 2) * 24, 34], html:`<div class="stopnum">${i + 1}</div>` }),
+      zIndexOffset:1000, alt:`Stop ${i + 1}: ${r.name}`, title:r.name }).on('click', () => openResource(r)).addTo(linkLayer);
+    linkBody.appendChild(stopButton(r, fmtDates(r))).querySelector('b').prepend(`${i + 1}. `);
+  });
+  const row = trailButtons(trail); row.firstChild.remove(); linkBody.appendChild(row);
+  fitLink(pts, 13);
+}
+function arcPoints(a, b){
+  const n = 24, dx = b.lng - a.lng, dy = b.lat - a.lat, out = [];
+  const cx = (a.lng + b.lng) / 2 - dy * .12, cy = (a.lat + b.lat) / 2 + Math.abs(dx) * .16;
+  for (let i = 0; i <= n; i++){
+    const k = i / n, j = 1 - k;
+    out.push([j*j*a.lat + 2*j*k*cy + k*k*b.lat, j*j*a.lng + 2*j*k*cx + k*k*b.lng]);
+  }
+  return out;
+}
+function showNetwork(net){
+  openLink('net', net, `${net.name}: ${net.groups.length} on the map`, `${net.blurb} Lines run from each group to its national event.`);
+  const run = linkRun, color = getCSS('--accent');
+  const arcs = net.groups.map(g => {
+    const head = net.heads.reduce((best, h) => milesTo(g, h) < milesTo(g, best) ? h : best);
+    L.circleMarker([g.lat, g.lng], { renderer:linkRenderer, radius:4, weight:1, color:'#070B12', fillColor:color, fillOpacity:1 })
+      .bindTooltip(esc(g.name)).on('click', () => openResource(g)).addTo(linkLayer);
+    return { pts: arcPoints(head, g), line: L.polyline([], { renderer:linkRenderer, color, weight:1.2, opacity:.5, interactive:false }).addTo(linkLayer) };
+  });
+  net.heads.forEach(h => linkBody.appendChild(stopButton(h, fmtDates(h))));
+  const from = userLoc || null;
+  if (from){
+    const g = net.groups.filter(x => !isVague(x)).reduce((best, x) => milesTo(from, x) < milesTo(from, best) ? x : best);
+    linkBody.appendChild(stopButton(g, 'closest, ' + fmtMiles(milesTo(from, g))));
+  }
+  fitLink([[24.5, -124.8], [49.4, -66.9]], 6);
+  const draw = k => arcs.forEach(a => a.line.setLatLngs(a.pts.slice(0, Math.max(2, Math.ceil(a.pts.length * k)))));
+  if (REDUCED_MOTION){ draw(1); return; }
+  /* Start after the fly-to settles; stop if another view replaced this one. */
+  setTimeout(() => {
+    const t0 = performance.now();
+    (function step(now){
+      if (run !== linkRun) return;
+      const k = Math.max(0, Math.min(1, (now - t0) / 1100));
+      draw(1 - (1 - k) ** 3);
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  }, 850);
+}
+
+(function renderConnections(){
+  const box = document.getElementById('trails');
+  const first = x => (datedStops(x).map(r => r.next).sort()[0] || '9999');
+  TRAILS.slice().sort((a, b) => first(a).localeCompare(first(b))).forEach(trail => {
+    const d = document.createElement('details'); d.className = 'trail';
+    const dated = datedStops(trail).sort((a, b) => a.next.localeCompare(b.next));
+    d.innerHTML = `<summary>${esc(trail.name)}<span>${esc(trail.place)} · ${dated.length ? 'starts ' + esc(fmtDates(dated[0]).replace(/–.*?,/, ',')) : 'dates not announced'} · ${trail.rows.length} events</span></summary><p>${esc(trail.why)}</p>`;
+    trail.rows.forEach(r => d.appendChild(stopButton(r, fmtDates(r))));
+    d.appendChild(trailButtons(trail));
+    box.appendChild(d);
+  });
+  const nets = document.getElementById('networks');
+  NETWORKS.forEach(c => nets.appendChild(miniButton(`${c.name} (${c.groups.length})`, () => showNetwork(c))));
+  document.getElementById('connected').hidden = !TRAILS.length && !NETWORKS.length;
+})();
+
+/* ============ NEXT 12 MONTHS (counts double as a month filter) ============ */
+function inMonth(r, mo){ return !!r.next && r.next.slice(0, 7) <= mo && conEndYMD(r).slice(0, 7) >= mo && !isPast(r); }
+function renderYear(){
+  const box = document.getElementById('year');
+  const months = Array.from({ length:12 }, (_, i) => new Date(TODAY.getFullYear(), TODAY.getMonth() + i, 1));
+  const counts = months.map(d => { const mo = ymd(d).slice(0, 7); return RESOURCES.filter(r => inMonth(r, mo)).length; });
+  const max = Math.max(1, ...counts);
+  const hadFocus = box.contains(document.activeElement) ? document.activeElement.dataset.mo : null;
+  box.innerHTML = '';
+  months.forEach((d, i) => {
+    const mo = ymd(d).slice(0, 7), n = counts[i];
+    const full = d.toLocaleDateString('en-US', { month:'long', year:'numeric' });
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mo'; b.dataset.mo = mo; b.disabled = !n && activeMonth !== mo;
+    b.setAttribute('aria-pressed', String(activeMonth === mo));
+    b.setAttribute('aria-label', `${full}: ${plural(n, 'event')}`); b.title = `${full}: ${plural(n, 'event')}`;
+    b.innerHTML = `<span>${n || ''}</span><span class="bar" style="height:${n ? Math.max(3, Math.round(n / max * 44)) : 0}px"></span><span>${d.toLocaleDateString('en-US', { month:'narrow' })}</span>`;
+    b.onclick = () => {
+      activeMonth = activeMonth === mo ? null : mo;
+      renderYear(); syncUrl(); refresh();
+      if (activeMonth && !isMobile()) flyTo([38.5, -96.5], 5, { duration:.8 });
+    };
+    box.appendChild(b);
+    if (hadFocus === mo) b.focus({ preventScroll:true });
+  });
+  document.querySelectorAll('#upcoming .uprow').forEach(el => {
+    el.style.display = !activeMonth || inMonth(el._r, activeMonth) ? '' : 'none';
+  });
+  document.getElementById('yearNote').textContent = activeMonth
+    ? `Map and list show only events in ${new Date(activeMonth + '-15T12:00:00').toLocaleDateString('en-US', { month:'long', year:'numeric' })}. Tap it again to clear.`
+    : '';
+}
+renderYear();
+
+/* ============ AROUND YOU (suggestions for a location) ============
+   Everything is worked out in the browser from the listings already loaded;
+   the location is not stored and not sent anywhere by this feature. */
+let suggestLoc = null, suggestLabel = "", suggestRadius = 100;
+const suggestEl = document.getElementById('suggest');
+function buildSuggestions(loc, radius){
+  const pool = RESOURCES.filter(r => !isVague(r)).map(r => ({ r, d: milesTo(loc, r) })).sort((a, b) => a.d - b.d);
+  const near = pool.filter(o => o.d <= radius);
+  const inactive = r => /may be inactive|currently inactive|confirm (it is|the chapter is) still active/i.test(r.notes || '');
+  const hasTime = r => /\d|day|week|month/i.test(r.when || '') && !/^see /i.test(r.when);
+  const row = (o, why) => ({ r:o.r, why:[...why, fmtMiles(o.d) + ' away'].filter(Boolean).join(' · ') });
+  const groups = [];
+
+  const events = near.filter(o => o.r.next && !isPast(o.r)).sort((a, b) => a.r.next.localeCompare(b.r.next));
+  const eventRow = o => {
+    const extra = trailOf(o.r) ? 'part of ' + trailOf(o.r).name : sameTrip(o.r).length ? 'close in time to ' + sameTrip(o.r)[0].name : '';
+    return row(o, [isOngoing(o.r) ? 'On now' : fmtDates(o.r), extra]);
+  };
+  if (events.length) groups.push({ title:'Next events', rows: events.slice(0, 3).map(eventRow) });
+  else {
+    const o = pool.find(x => x.r.next && !isPast(x.r));
+    if (o) groups.push({ title:`No dated events within ${radius} miles. The closest one`, rows:[eventRow(o)] });
+  }
+
+  const meet = near.filter(o => o.r.category === 'meetup' && !inactive(o.r));
+  /* Closest first, but an unknown schedule counts like 15 extra miles and an
+     open-door beginner group like 20 fewer. */
+  const cost = o => o.d + (hasTime(o.r) ? 0 : 15) - (o.r.beginner ? 20 : 0);
+  const regular = meet.sort((a, b) => cost(a) - cost(b)).slice(0, 3);
+  if (regular.length) groups.push({ title:'Meet people regularly', rows: regular.map(o => {
+    const net = networkOf(o.r);
+    return row(o, [hasTime(o.r) ? o.r.when : 'check site for times', net ? 'leads to ' + net.heads[0].name : '']);
+  }) });
+
+  const used = new Set();
+  const pick = (cats, n, ok = () => true) => near.filter(o => cats.includes(o.r.category) && !used.has(o.r) && ok(o.r)).slice(0, n).map(o => { used.add(o.r); return o; });
+  const label = o => row(o, [CATEGORIES[o.r.category].label, o.r.beginner ? 'beginner-friendly' : '']);
+  const build = [...pick(['maker'], 2), ...pick(['library'], 1), ...pick(['hamradio'], 1)];
+  if (build.length) groups.push({ title:'Build something', rows: build.map(label) });
+  const learn = [...pick(['school'], 1), ...pick(['youth'], 1), ...pick(['testing'], 1)];
+  if (learn.length) groups.push({ title:'Learn and certify', rows: learn.map(label) });
+
+  /* One bigger trip: the soonest linked set of events outside the radius,
+     with distance as a tie-breaker (1,000 miles weighs like two months). */
+  const trips = TRAILS.map(x => {
+    const dated = datedStops(x).sort((a, b) => a.next.localeCompare(b.next));
+    return dated.length && { x, first:dated[0], d:milesTo(loc, dated[0]) };
+  }).filter(o => o && o.d > radius)
+    .sort((a, b) => ((parseISO(a.first.next) - parseISO(b.first.next)) / 86400000 + (a.d - b.d) * .06));
+  if (trips.length) groups.push({ title:'Worth the trip', trail:trips[0].x,
+    rows:[{ r:trips[0].first, name:trips[0].x.name, why:`${trips[0].x.place} · starts ${fmtDates(trips[0].first).replace(/–.*?,/, ',')} · ${trips[0].x.rows.length} linked events · ${fmtMiles(trips[0].d)} away` }] });
+  return groups;
+}
+function renderSuggest(){
+  suggestEl.innerHTML = '';
+  if (!suggestLoc){
+    suggestEl.innerHTML = `<p class="hint">Pick a starting point to get nearby events, meetups, workshops and a trip worth planning.</p>`;
+    const row = document.createElement('div'); row.className = 'btnrow';
+    row.appendChild(miniButton('Use my location', () => nearBtn.click()));
+    row.appendChild(miniButton('Enter a city or ZIP', () => {
+      if (locSearchForm.hidden) searchLocBtn.click();
+      locSearchForm.scrollIntoView({ block:'center' }); locSearchInput.focus({ preventScroll:true });
+    }));
+    row.appendChild(miniButton('Use the map center', () => suggestAt(map.getCenter(), 'the map center')));
+    suggestEl.appendChild(row);
+    return;
+  }
+  const head = document.createElement('div'); head.className = 'sg-head'; head.textContent = 'Near ' + suggestLabel;
+  const radii = document.createElement('div'); radii.className = 'btnrow';
+  radii.setAttribute('role', 'group'); radii.setAttribute('aria-label', 'Search distance');
+  [25, 50, 100, 250].forEach(n => {
+    const b = miniButton(n + ' mi', () => { suggestRadius = n; renderSuggest(); suggestEl.querySelector(`[data-mi="${n}"]`).focus({ preventScroll:true }); });
+    b.dataset.mi = n; b.setAttribute('aria-pressed', String(suggestRadius === n)); radii.appendChild(b);
+  });
+  suggestEl.append(head, radii);
+  buildSuggestions(suggestLoc, suggestRadius).forEach(g => {
+    const d = document.createElement('div'); d.className = 'sg-group';
+    d.innerHTML = `<h3>${esc(g.title)}</h3>`;
+    g.rows.forEach(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sg-row';
+      b.innerHTML = `<span class="dot" style="background:${CATEGORIES[o.r.category].color}"></span><span><span class="sg-n">${esc(o.name || o.r.name)}</span><span class="sg-m">${esc(o.why)}</span></span>`;
+      b.onclick = () => g.trail ? showTrail(g.trail) : openResource(o.r);
+      d.appendChild(b);
+    });
+    suggestEl.appendChild(d);
+  });
+  const foot = document.createElement('div'); foot.className = 'btnrow'; foot.style.marginTop = '12px';
+  foot.appendChild(miniButton('Change location', () => { if (userLoc) nearBtn.click(); else suggestAt(null); }));
+  suggestEl.appendChild(foot);
+}
+function suggestAt(loc, label){
+  suggestLoc = loc ? { lat:loc.lat, lng:loc.lng } : null;
+  suggestLabel = label || "";
+  renderSuggest();
+}
+renderSuggest();
 
 applyUrlState();
 refresh();

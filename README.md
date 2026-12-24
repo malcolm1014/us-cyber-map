@@ -21,6 +21,17 @@ Built on the same zero-build architecture as the companion
 **florida-cyber-map** (which remains the deep-dive for Florida; only its
 statewide anchors are repeated here).
 
+## What it does
+
+- **Around you** — pick a location for nearby events, meetups, places to
+  build and learn, and one bigger trip worth planning. Worked out in the
+  browser; the location isn't stored.
+- **Connected events** — events that belong together (BSides Las Vegas,
+  Black Hat and DEF CON) shown as one trip, with one-tap calendar export.
+- **Networks** — see every local DEF CON group, 2600 meeting or OWASP
+  chapter and the national event it leads to.
+- **Next 12 months** — event counts by month that double as a filter.
+
 ## Files
 
 | File | What it is |
@@ -55,6 +66,11 @@ coordinates are approximate (city-level is fine), **never guess contact
 details** (leave `url`/`address`/`phone` empty instead), and only set
 `next:` dates you've verified — they drive the Upcoming panel and
 expired-date flagging.
+
+`EVENT_TRAILS` and `COMMUNITIES` at the bottom of `data.js` define the
+connected events and networks. They refer to rows by exact name, and
+`node scripts/validate.js` fails if a name no longer matches. After any
+edit to `data.js`, run `node scripts/gen-version.js`.
 
 Entries with an empty `url` and a "verify" note are real, known community
 fixtures whose current web presence wasn't confirmed at sweep time —

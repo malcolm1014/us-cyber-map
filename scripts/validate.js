@@ -46,7 +46,7 @@ function loadVars(relPath, ...names) {
   return fn();
 }
 
-const { RESOURCES } = loadVars('data.js', 'RESOURCES');
+const { RESOURCES, EVENT_TRAILS, COMMUNITIES } = loadVars('data.js', 'RESOURCES', 'EVENT_TRAILS', 'COMMUNITIES');
 const { STATE_GEO } = loadVars('regions.js', 'STATE_GEO');
 
 function pointInPolygon(pt, poly) {
@@ -108,6 +108,28 @@ for (const [coord, names] of seenCoords) {
   }
 }
 
+// Connections (EVENT_TRAILS / COMMUNITIES) refer to rows by exact name. A
+// miss or an ambiguous name breaks the feature, so it fails the run.
+let badLinks = 0;
+const nameCount = {};
+for (const r of RESOURCES) nameCount[r.name] = (nameCount[r.name] || 0) + 1;
+for (const [label, names] of [
+  ...EVENT_TRAILS.map(t => [`trail "${t.key}"`, t.stops]),
+  ...COMMUNITIES.map(c => [`community "${c.key}"`, c.flagships]),
+]) {
+  for (const n of names) if (nameCount[n] !== 1) {
+    console.log('BROKEN CONNECTION:', label, '->', n, `(${nameCount[n] || 0} matches)`);
+    badLinks++;
+  }
+}
+for (const c of COMMUNITIES) {
+  const re = new RegExp(c.match);
+  if (!RESOURCES.some(r => r.category === 'meetup' && re.test(r.name))) {
+    console.log('BROKEN CONNECTION: community matches no meetups ->', c.key);
+    badLinks++;
+  }
+}
+
 const versionOk = checkVersionJson(path.join(__dirname, '..'));
 
 console.log('\n--- Summary ---');
@@ -117,6 +139,7 @@ console.log('Unknown state codes:', badState);
 console.log('Bad categories:', badCategory);
 console.log('Missing required fields:', missingFields);
 console.log('Possible exact-duplicate entries:', dupeCoords);
+console.log('Broken connections:', badLinks);
 console.log('version.json in sync:', versionOk);
 
-if (!versionOk) process.exit(1);
+if (!versionOk || badLinks) process.exit(1);
