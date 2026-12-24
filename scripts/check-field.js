@@ -1,14 +1,14 @@
 // Tests the real-world game: landmark data, check-in range, ciphers, points, badges and score cards.
 // Usage: node scripts/check-field.js   (exits 1 on any failure)
 const fs = require('fs'), vm = require('vm'), path = require('path'), dir = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(dir, f), 'utf8'), html = read('index.html'), quest = read('quest.js'), top = f => { const t = read(f); return t.slice(0, t.indexOf('/* ---- Page half')); }, field = read('landmarks.js') + top('field.js') + '\n' + top('story.js'), cat = read('cat.js');
+const read = f => fs.readFileSync(path.join(dir, f), 'utf8'), html = read('index.html'), quest = read('quest.js'), top = f => { const t = read(f); return t.slice(0, t.indexOf('/* ---- Page half')); }, field = read('landmarks.js') + top('field.js') + '\n' + top('story.js') + '\n' + top('signal.js'), cat = read('cat.js');
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw Error('not found: ' + a); return s.slice(i, j + b.length); };
 const c = { console, TextEncoder, TextDecoder, btoa, atob, Date };
 const src = read('data.js') + '\n' + cut(html, 'const CERTS =', '\n};') + cut(html, 'const CERT_GROUPS =', '\n];') + cut(html, 'const CERT_INFO =', '\n};')
   + cut(html, 'function milesTo', '\n}') + '\n' + cut(html, 'function isVague', '}\n') + cut(html, 'function resourceId', '}\n')
   + "let TODAY_YMD = '2027-08-06'; const isPast = r => r.next < TODAY_YMD, looksInactive = () => false, CAT_LESSONS = Array.from({ length:26 }, (_, i) => ({ id:'l' + i }));" + 'const isOngoing = r => !!r.live, byId = new Map(RESOURCES.map(r => [resourceId(r), r])), foundRows = () => [], beenRows = () => [], lessonsLearned = () => [], LESSON_POINTS = 5;\n'
   + field + '\nconst Q = { found:{}, been:{}, wins:{}, cat:{ learned:{} }, field:cleanField() }, BADGES = FIELD_BADGES;\n' + cut(quest, 'const points =', ';\n')
-  + 'globalThis.G = { RESOURCES, LANDMARKS, CIPHERS, CERTS, CERT_GROUPS, CERT_INFO, DEGREES, PEOPLE, Q, points, fieldPoints, inRange, FIELD_BADGES, makeCard, readCard, cleanField, normal, levelFor, resourceId, isVague, certPoints, LANDMARK_SETS, MISSIONS, weeklyMissions, settleMissions, weekOf, nearbyFor, CASES, PATHS, caseRight, casesSolved, pathDone, stepsDone, storyPoints, exactPin, setsDone, milesTo, setToday:d => { TODAY_YMD = d; } };';
+  + 'globalThis.G = { RESOURCES, LANDMARKS, CIPHERS, CERTS, CERT_GROUPS, CERT_INFO, DEGREES, PEOPLE, Q, points, fieldPoints, inRange, FIELD_BADGES, makeCard, readCard, cleanField, normal, levelFor, resourceId, isVague, certPoints, LANDMARK_SETS, MISSIONS, weeklyMissions, settleMissions, weekOf, nearbyFor, CLUES, SIGNAL_END, stampFits, usableStamps, looksInactive, clueNear, signalSpot, signalPoints, signalDone, CASES, PATHS, caseRight, casesSolved, pathDone, stepsDone, storyPoints, exactPin, setsDone, milesTo, setToday:d => { TODAY_YMD = d; } };';
 vm.runInNewContext(src, c); const G = c.G; let n = 0, bad = 0;
 const ok = (name, v) => { n++; if (!v){ bad++; console.log('FAIL', name); } };
 const at = (o, acc = 20) => ({ lat:o.lat, lng:o.lng, accuracy:acc });
@@ -64,6 +64,28 @@ Object.keys(G.CERTS).forEach(k => { ok('cert info ' + k, G.CERT_INFO[k]); F.cert
 ok('cert tiers', G.certPoints(G.CERT_INFO.securityplus.level) === 150 && G.certPoints(G.CERT_INFO.ceh.level) === 250 && G.certPoints(G.CERT_INFO.oscp.level) === 400);
 G.DEGREES.forEach(d => { F.degrees[d.id] = 'x'; }); G.PEOPLE.forEach(p => F.people.push({ kind:p.id })); G.CIPHERS.forEach(x => { F.solved[x.id] = 'x'; });
 G.RESOURCES.filter(r => r.category === 'school').slice(0, 3).forEach(r => { F.stamps[G.resourceId(r)] = { on:'x' }; }); G.LANDMARKS.slice(0, 5).forEach(l => { F.stamps['lm:' + l.id].photo = 1; });
+/* The Lost Signal */
+const goal = G.LANDMARKS.find(l => l.id === G.SIGNAL_END.place); ok('six numbers lead to the landmark', goal && G.milesTo(G.signalSpot(), goal) < .02);
+const sums = { static:0b00100010, letter:'C'.charCodeAt(0), hops:64 - 24, locker:0x56, note:4, lock:26 + 10 }; G.CLUES.forEach(x => ok('clue ' + x.id, +x.n === sums[x.id] && /^\d\d$/.test(x.n) && x.story && x.why && x.hint && x.look && x.sets.every(k => G.LANDMARK_SETS[k]) && x.cats.every(k => G.RESOURCES.some(r => r.category === k))));
+ok('every collection is used', Object.keys(G.LANDMARK_SETS).every(k => G.CLUES.some(x => x.sets.includes(k)))); ok('combinations', 36 ** 2 === 1296 && Math.abs(36 ** 8 / 1e12 - 2.8) < .05);
+const keep = F.stamps; F.stamps = {}; const p0 = G.signalPoints(); ok('no check-in opens nothing', G.CLUES.every(x => !G.usableStamps(x).length));
+F.stamps['lm:mothman'] = { on:'x' }; const oddClue = G.CLUES.find(x => x.id === 'lock'); ok('a landmark opens its own clue only', G.CLUES.filter(x => G.usableStamps(x).length).map(x => x.id).join() === 'lock');
+F.signal.lock = { at:'lm:mothman', solved:'x' }; ok('landmark clue pays 100', G.signalPoints() - p0 === 100); const lib = G.RESOURCES.find(r => r.category === 'library'); F.stamps[G.resourceId(lib)] = { on:'x' };
+ok('a library fits the reading clue', G.usableStamps(G.CLUES.find(x => x.id === 'note')).length === 1); F.signal.note = { at:G.resourceId(lib), solved:'x' }; ok('local clue pays 40, and a check-in is used once', G.signalPoints() - p0 === 140 && !G.usableStamps(oddClue).length);
+/* From every state's landmark, each clue has somewhere local to go. */
+F.stamps = {}; const far = []; new Map(G.LANDMARKS.map(l => [l.city.slice(-2), l])).forEach((l, st) => G.CLUES.forEach(x => { const o = G.clueNear(x, l), d = Math.min(...[...o.lm, ...o.local].map(v => v.d)); far.push([Math.round(d), st + ' ' + x.id]); })); far.sort((a, b) => b[0] - a[0]);
+/* Six clues need six different places. How far must a player near each state's landmark go to finish? */
+const homes = [...new Map(G.LANDMARKS.map(l => [l.city.slice(-2), l]))], trips = [], lmBy = new Map(G.LANDMARKS.map(l => ['lm:' + l.id, l])), rBy = new Map(G.RESOURCES.map(r => [G.resourceId(r), r]));
+const plain = (x, id) => lmBy.has(id) ? x.sets.includes(lmBy.get(id).set) : x.cats.includes(rBy.get(id).category);
+homes.forEach(([st, l]) => {
+  const all = [...[...lmBy].map(([id, x]) => [id, G.milesTo(l, x)]), ...[...rBy].filter(([, r]) => r.category !== 'con' && G.exactPin(r) && !G.looksInactive(r)).map(([id, r]) => [id, G.milesTo(l, r)])].sort((a, b) => a[1] - b[1]);
+  const reach = mi => { const spots = all.filter(x => x[1] <= mi).map(x => x[0]), taken = new Map(); return [plain, G.stampFits].some(fits => { taken.clear(); const seat = (x, seen) => spots.some(id => !seen.has(id) && fits(x, id) && (seen.add(id), !taken.has(id) || seat(taken.get(id), seen)) && (taken.set(id, x), true)); return G.CLUES.every(x => seat(x, new Set())); }); };
+  trips.push([[50, 100, 150, 200, 300].find(reach) || 999, st]);
+});
+ok('every state can finish within 200 miles', trips.every(t => t[0] <= 200));
+/* The places the page suggests must really open the clue. */
+homes.forEach(([st, l]) => G.CLUES.forEach(x => { const o = G.clueNear(x, l); ok('suggestions work ' + st + ' ' + x.id, o.local.length && o.local.every(v => G.stampFits(x, G.resourceId(v.r))) && o.lm.every(v => G.stampFits(x, 'lm:' + v.l.id))); }));
+F.stamps = keep; G.CLUES.forEach(x => { F.signal[x.id] = { at:'lm:' + G.LANDMARKS.find(l => x.sets.includes(l.set)).id, solved:'x' }; }); F.signal.end = { solved:'x' }; ok('finished signal pays 800', G.signalPoints() === 800);
 G.PATHS.forEach(p => ok('path starts unfinished ' + p.id, !G.pathDone(p))); G.CASES.forEach(x => { F.cases[x.id] = 'x'; }); lessonIds.forEach(id => { G.Q.cat.learned[id] = 'x'; }); F.people.push({ kind:'newer' }); F.friends.push({ name:'a' });
 ['meetup', 'hamradio'].forEach(k => { F.stamps[G.resourceId(G.RESOURCES.find(r => r.category === k))] = { on:'x' }; });
 G.PATHS.forEach(p => ok('path can be finished ' + p.id, G.pathDone(p))); ok('story points', G.storyPoints().cases === 9 * 40 + 150 && G.storyPoints().paths === 200 * G.PATHS.length);
@@ -71,5 +93,5 @@ F.missions = { '3000:a':'x', '3000:b':'x', '3000:c':'x' }; G.FIELD_BADGES.forEac
 const card = G.readCard('hi ' + G.makeCard('Zoë 🐱', G.points()) + ' bye'); ok('score card round trip', card && card.name === 'Zoë 🐱' && card.total === G.points() && card.badges === G.FIELD_BADGES.length);
 const raw = v => 'PING1.' + Buffer.from(JSON.stringify(v)).toString('base64url');
 [[1, 'x', -5, 0, 0, 0], [1, 'x', '<b>', 0, 0, 0], [1, '', 5, 0, 0, 0], [1, 'x', 1e99, 0, 0, 0], [2, 'x', 5, 0, 0, 0], { a:1 }].forEach((v, i) => ok('bad card ' + i, G.readCard(raw(v)) === null)); ok('junk card', G.readCard('hello') === null);
-ok('damaged save is repaired', JSON.stringify(G.cleanField({ stamps:[], people:'x', name:7 })) === JSON.stringify({ stamps:{}, certs:{}, degrees:{}, solved:{}, missions:{}, cases:{}, people:[], friends:[], name:'7' }));
-console.log(`field checks ${n} | failed ${bad} | landmarks ${G.LANDMARKS.length} in ${new Set(G.LANDMARKS.map(l => l.city.slice(-2))).size} states | with nothing nearby ${lonely} | places you can check in ${exact} | cases ${G.CASES.length} | paths ${G.PATHS.length} | badges ${G.FIELD_BADGES.length} | ciphers ${G.CIPHERS.length} | certs ${Object.keys(G.CERTS).length}`); process.exit(bad ? 1 : 0);
+ok('damaged save is repaired', JSON.stringify(G.cleanField({ stamps:[], people:'x', name:7 })) === JSON.stringify({ stamps:{}, certs:{}, degrees:{}, solved:{}, missions:{}, cases:{}, signal:{}, people:[], friends:[], name:'7' }));
+console.log('farthest first trips (miles):', far.slice(0, 6).map(x => x.join(' ')).join(', '), '| median', far[far.length >> 1][0], '| states that can finish within', [50, 100, 150, 200, 300, 999].map(m => m + ' mi: ' + trips.filter(t => t[0] === m).length).join(', '), '| over 100:', trips.filter(t => t[0] > 100).map(t => t[1]).join(' ')); console.log(`field checks ${n} | failed ${bad} | landmarks ${G.LANDMARKS.length} in ${new Set(G.LANDMARKS.map(l => l.city.slice(-2))).size} states | with nothing nearby ${lonely} | places you can check in ${exact} | cases ${G.CASES.length} | paths ${G.PATHS.length} | badges ${G.FIELD_BADGES.length} | ciphers ${G.CIPHERS.length} | certs ${Object.keys(G.CERTS).length}`); process.exit(bad ? 1 : 0);

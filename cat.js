@@ -156,6 +156,10 @@ const CAT_TALK = {
     { t:'Go to a real place and check in. Landmarks hide behind riddles, and each one belongs to a collection. Finish the collection for a big bonus.' },
     { t:'No trip planned? Solve my missing badge mystery, crack a cipher, or go talk to someone. That counts. Most of this community is just people talking.' },
     { t:'My rules: stay on public ground, ask before taking someone’s photo, and never play while driving. I’m a cat, so I nap in the back.' } ],
+  signal:[
+    { t:'I have a friend named Pong. He’s a carrier pigeon. We used to send messages back and forth. You can guess how that got its name.', mood:'happy' },
+    { t:'He left with one last message and never landed. I found six places he might have stopped. He drops feathers when he’s nervous.' },
+    { t:'Go to a place that fits, check in, and solve what he left there. Any order. Bring a friend, and tell someone where you’re going.' } ],
   finish:[
     { t:'We made it! Those were all real places, and you can walk into most of them.' },
     { t:'So here’s your real quest: pick one, put a date on the calendar, and go once. Nobody feels ready. Go anyway.' } ],
