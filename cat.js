@@ -151,6 +151,11 @@ const CAT_TALK = {
   doors:[
     { t:'Three doors. Each one shows what kind of place it is, how far away, and one clue. Names stay hidden until you open it.' },
     { t:'“Your style” leans toward what you like. “Wild card” is far away and probably strange. I always pick the wild card.' } ],
+  field:[
+    { t:'You want to go outside? Me too. This part of the game happens in the real world.' },
+    { t:'Go to a real place and check in. Landmarks hide behind riddles, and each one belongs to a collection. Finish the collection for a big bonus.' },
+    { t:'No trip planned? Crack a cipher, do a weekly mission, or go talk to someone. That counts. Most of this community is just people talking.' },
+    { t:'My rules: stay on public ground, ask before taking someone’s photo, and never play while driving. I’m a cat, so I nap in the back.' } ],
   finish:[
     { t:'We made it! Those were all real places, and you can walk into most of them.' },
     { t:'So here’s your real quest: pick one, put a date on the calendar, and go once. Nobody feels ready. Go anyway.' } ],

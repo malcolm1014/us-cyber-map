@@ -3,36 +3,6 @@
    the check-in button, compared on the device, and never saved or sent anywhere.
    Loaded before quest.js, which owns Q (saved progress), BADGES and the quest card. */
 
-/* Landmarks must be real, open to the public (or visible from a public street) and
-   safe to stop at. No places where phones are banned, and no roadside stops.
-   radius is in miles: generous indoors and at airports, where GPS drifts. */
-const LANDMARKS = [
-  { id:'phoebe', name:'Phoebe the Flamingo', city:'Tampa, FL', lat:27.98004, lng:-82.53482, radius:.5, clue:'She dips her head underwater, but you stay dry. Her name beat 65,000 contest entries.', about:'Matthew Mazzotta’s giant flamingo, officially called “HOME”, in the main terminal of Tampa International Airport.', tip:'In the main terminal, so you don’t need to be flying.' },
-  { id:'leap', name:'Leap, the red rabbit', city:'Sacramento, CA', lat:38.692042, lng:-121.5914701, radius:.5, clue:'Ten thousand pounds, bright red, and frozen mid-jump toward a suitcase.', about:'Lawrence Argent’s 56-foot red rabbit hangs in Terminal B at Sacramento International Airport.', tip:'Look up on the way to baggage claim in Terminal B.' },
-  { id:'sphere', name:'Sphere', city:'Las Vegas, NV', lat:36.12111, lng:-115.16194, radius:.4, clue:'The desert’s biggest round screen. It opened in 2023, and hackers fly past it every summer.', about:'The giant round arena east of the Las Vegas Strip, whose whole outside is a screen.', tip:'You can see it from the sidewalk. No ticket needed.' },
-  { id:'lava', name:'The lava lamp wall', city:'San Francisco, CA', lat:37.78035, lng:-122.39061, radius:.2, clue:'Groovy blobs help keep secrets here. Randomness never looked so warm.', about:'Cloudflare films a wall of lava lamps in its lobby and uses the picture as one source of randomness for encryption.', tip:'It’s a working office. Check in from the sidewalk, and ask politely before going in.' },
-  { id:'cryptomuseum', name:'National Cryptologic Museum', city:'Annapolis Junction, MD', lat:39.11492, lng:-76.77471, radius:.25, clue:'A former motel that now keeps the nation’s old secrets, right beside the people who keep the new ones.', about:'The NSA’s public museum of code making and code breaking. It’s in a former motel.', tip:'Check opening hours first, and ask staff before taking photos. Stay on the museum’s side.' },
-  { id:'spymuseum', name:'International Spy Museum', city:'Washington, DC', lat:38.88396, lng:-77.02554, radius:.2, clue:'Spies usually hide their tools. This place sells tickets to see them.', about:'A museum of espionage history and tradecraft at L’Enfant Plaza.', tip:'Tickets are needed inside. The outside counts too.' },
-  { id:'cyrillic', name:'Cyrillic Projector', city:'Charlotte, NC', lat:35.306, lng:-80.7295, radius:.25, clue:'A bronze cylinder full of letters. It kept its secret until 2003.', about:'Jim Sanborn, who made the CIA’s Kryptos, also made this coded sculpture. It stands between the Friday and Fretwell buildings at UNC Charlotte.', tip:'It’s outdoors on campus.' },
-  { id:'eniac', name:'ENIAC', city:'Philadelphia, PA', lat:39.95240, lng:-75.19049, radius:.2, clue:'The first of its kind, finished in 1945. Four of its forty panels still live where it was born.', about:'Part of the first programmable, electronic, general-purpose digital computer, on the ground floor of Penn’s Moore School Building.', tip:'It’s a working school building. Go during the day, and be quiet around classes.' },
-  { id:'hpgarage', name:'The HP Garage', city:'Palo Alto, CA', lat:37.44302, lng:-122.15464, radius:.15, clue:'Two friends, one small garage, and the start of a very large company.', about:'Hewlett-Packard was founded in this garage at 367 Addison Avenue.', tip:'It’s private and in a neighborhood. Look from the sidewalk only.' },
-  { id:'chm', name:'Computer History Museum', city:'Mountain View, CA', lat:37.41437, lng:-122.07682, radius:.25, clue:'Silicon Valley’s attic, where old machines go to be admired.', about:'Stories and machines from the whole history of computing.', tip:'Check opening hours before you go.' },
-  { id:'archive', name:'Internet Archive', city:'San Francisco, CA', lat:37.78232, lng:-122.47161, radius:.2, clue:'The web forgets. This building doesn’t.', about:'The nonprofit library, founded in 1996, that keeps copies of websites, books, software and music.', tip:'The outside counts. Check its site for public events.' },
-  { id:'bellworks', name:'Bell Works', city:'Holmdel, NJ', lat:40.36508, lng:-74.16749, radius:.5, clue:'Phone company scientists worked in this glass giant. Its water tower looks like a tiny part that changed the world.', about:'The former Bell Labs in Holmdel. Many people say its three-legged water tower looks like a transistor.', tip:'The building is open to the public.' },
-  { id:'mitmuseum', name:'MIT Museum', city:'Cambridge, MA', lat:42.36212, lng:-71.08666, radius:.2, clue:'Robots, holograms and big ideas, at the school that gave “hack” a playful meaning.', about:'MIT’s museum of technology, robotics, holography and art.', tip:'Check opening hours before you go.' },
-  { id:'mimms', name:'Mimms Museum of Technology and Art', city:'Roswell, GA', lat:34.03849, lng:-84.34039, radius:.25, clue:'It opened as the moon landing turned fifty, and it’s full of machines that came after.', about:'Formerly the Computer Museum of America.', tip:'Check opening hours before you go.' },
-  { id:'systemsource', name:'System Source Computer Museum', city:'Hunt Valley, MD', lat:39.48596, lng:-76.66324, radius:.25, clue:'Thousands of ways to compute, from ancient to modern, and many still run.', about:'More than 5,000 objects are on display here, and many of the machines still work.', tip:'Contact them before you go.' },
-  { id:'acrm', name:'American Computer & Robotics Museum', city:'Bozeman, MT', lat:45.65935, lng:-111.05497, radius:.25, clue:'Big sky country keeps a home for thinking machines.', about:'A museum about computing, communications, artificial intelligence and robotics.', tip:'Check opening hours before you go.' },
-  { id:'connections', name:'Connections Museum', city:'Seattle, WA', lat:47.54056, lng:-122.32361, radius:.25, clue:'Before the internet, this is what a network sounded like: click, clack, ring.', about:'A museum of telephone equipment inside a phone company building.', tip:'Check opening hours before you go.' },
-  { id:'troll', name:'Fremont Troll', city:'Seattle, WA', lat:47.65096, lng:-122.34728, radius:.15, clue:'Don’t feed him. He’s the only one of his kind you should visit under a bridge.', about:'A giant sculpture under a bridge. Online trolls are much smaller in person.', tip:'It’s outdoors and free. Watch for cars.' },
-  { id:'bean', name:'Cloud Gate, “The Bean”', city:'Chicago, IL', lat:41.8827, lng:-87.62333, radius:.2, clue:'The one mirror where a whole city takes its selfie.', about:'Anish Kapoor’s mirror-like sculpture in Millennium Park.', tip:'It’s outdoors and free.' },
-  { id:'strong', name:'The Strong National Museum of Play', city:'Rochester, NY', lat:43.1525, lng:-77.60167, radius:.25, clue:'A serious museum about not being serious.', about:'A museum about the history of play, including games and toys.', tip:'Tickets are needed inside. The outside counts too.' },
-  { id:'rocket', name:'U.S. Space & Rocket Center', city:'Huntsville, AL', lat:34.71139, lng:-86.65417, radius:.4, clue:'Rockets sleep here in Alabama.', about:'Rockets and artifacts of the U.S. space program.', tip:'Tickets are needed inside. The outside counts too.' },
-  { id:'houston', name:'Space Center Houston', city:'Houston, TX', lat:29.55188, lng:-95.09834, radius:.4, clue:'Every astronaut with a problem calls this city.', about:'The official visitor center of NASA’s Johnson Space Center.', tip:'Tickets are needed inside. The outside counts too.' },
-  { id:'titan', name:'Titan Missile Museum', city:'Sahuarita, AZ', lat:31.90306, lng:-110.99861, radius:.4, clue:'The best-protected computer room in the desert, now open for tours.', about:'A former Titan II missile site from the Cold War, now a museum.', tip:'Check tour times before you go.' },
-  { id:'griffith', name:'Griffith Observatory', city:'Los Angeles, CA', lat:34.11833, lng:-118.30033, radius:.3, clue:'Look up at the stars, or down at the city of them.', about:'An observatory on Mount Hollywood that looks out over Los Angeles.', tip:'Parking fills up. Go early.' },
-];
-
 /* Career path. Self-reported, so the scoreboard keeps it apart from GPS check-ins. */
 const DEGREES = [
   { id:'cert', name:'College certificate', pts:200 }, { id:'assoc', name:'Associate degree', pts:400 },
@@ -59,21 +29,34 @@ const CIPHERS = [
   { id:'morse', need:2, name:'Dots and dashes', text:'-... .- -.. --. .', hint:'Ham radio operators still use this code.', answer:'BADGE', learn:'Morse code still gets through when voices can’t.' },
   { id:'base64', need:3, name:'Not really encrypted', text:'QmUga2luZA==', hint:'The = signs at the end give it away. It’s an encoding, and it has the number 64 in its name.', answer:'BE KIND', learn:'Base64 hides nothing. Anyone can decode it, so never use it to protect a secret.' },
   { id:'vigenere', need:5, name:'The cat’s key', text:'LZVZT QG JDEA', hint:'A Vigenère cipher. The key is the cat’s name.', answer:'WRITE IT DOWN', learn:'Each letter of the key gives a different shift, which makes it harder to break than Caesar.' },
+  { id:'mirror', need:0, name:'Seen in a mirror', text:'SWONK TAC EHT', hint:'Start at the other end.', answer:'THE CAT KNOWS', learn:'Reversing text is the simplest trick there is. Always look for the easy answer first.' },
+  { id:'nato', need:0, name:'Radio voices', text:'Sierra Hotel Alfa Romeo Echo', hint:'Pilots and radio operators spell this way. Only the first letters matter.', answer:'SHARE', learn:'The NATO alphabet keeps letters clear over a noisy radio.' },
+  { id:'numbers', need:0, name:'By the numbers', text:'8 5 12 12 15 / 23 15 18 12 4', hint:'A is 1, B is 2, and so on.', answer:'HELLO WORLD', learn:'“Hello, world” is the first program many people write.' },
+  { id:'atbash', need:1, name:'Upside-down alphabet', text:'ZHP URIHG', hint:'Swap A with Z, B with Y, C with X.', answer:'ASK FIRST', learn:'This is Atbash, a very old cipher first used with Hebrew letters. Its message is the first rule of ethical hacking.' },
+  { id:'rot13', need:1, name:'Halfway around', text:'GEHFG OHG IREVSL', hint:'Shift every letter 13 places. Do it twice and you’re back where you started.', answer:'TRUST BUT VERIFY', learn:'ROT13 has long been used online to hide spoilers and punch lines.' },
+  { id:'rail', need:3, name:'Two rails', text:'KELANN EPERIG', hint:'The message was written in a zigzag on two lines. Take one letter from each group in turn.', answer:'KEEP LEARNING', learn:'A rail fence cipher moves letters around instead of replacing them.' },
+  { id:'polybius', need:4, name:'Knock knock', text:'34 35 15 33 14 34 34 42', hint:'Make a 5 by 5 grid of the alphabet, with I and J sharing a box. Each pair is a row, then a column.', answer:'OPEN DOOR', learn:'This is a Polybius square. Prisoners have tapped messages through walls with grids like this.' },
+  { id:'xor', need:8, name:'Capture the flag', text:'6C 66 6B 6D', hint:'Each byte was XORed with 2A in hex. XOR it with 2A again to undo it.', answer:'FLAG', learn:'XOR undoes itself. It’s inside many real ciphers, and you’ll meet it in CTFs.' },
 ];
+CIPHERS.sort((a, b) => a.need - b.need);
 
-const LEVELS = [[0, 'Newcomer'], [250, 'Regular'], [750, 'Explorer'], [1500, 'Builder'], [3000, 'Mentor'], [6000, 'Legend']];
+const LEVELS = [[0, 'Newcomer'], [250, 'Regular'], [750, 'Explorer'], [1500, 'Builder'], [3000, 'Mentor'], [6000, 'Legend'], [12000, 'Folk hero']];
 const levelFor = pts => LEVELS.filter(l => pts >= l[0]).pop();
 const nextLevel = pts => LEVELS.find(l => pts < l[0]);
 
-const PHOTO_POINTS = 50, CIPHER_POINTS = 50;
+const PHOTO_POINTS = 50, CIPHER_POINTS = 50, SET_POINTS = 250, MISSION_POINTS = 40;
 const checkinPoints = r => r.category === 'con' ? 150 : r.category === 'school' ? 75 : 50;
 const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
-  return { stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24) };
+  return { stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24) };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
 const stampedOf = cat => Object.keys(Q.field.stamps).filter(id => (byId.get(id) || {}).category === cat).length;
+const setRows = key => LANDMARKS.filter(l => l.set === key), setFound = key => setRows(key).filter(l => Q.field.stamps['lm:' + l.id]).length;
+const setsDone = () => Object.keys(LANDMARK_SETS).filter(k => setFound(k) === setRows(k).length);
+/* States with at least one GPS stamp. */
+const statesVisited = () => new Set(Object.keys(Q.field.stamps).map(id => { const l = id.startsWith('lm:') && LANDMARKS.find(x => 'lm:' + x.id === id); return l ? l.city.slice(-2) : (byId.get(id) || {}).st; }).filter(Boolean)).size;
 const countOf = o => Object.keys(o).length;
 function fieldPoints(){
   const F = Q.field, sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
@@ -84,7 +67,8 @@ function fieldPoints(){
   const skills = sum(Object.keys(F.certs).filter(c => CERT_INFO[c]), c => certPoints(CERT_INFO[c].level)) + sum(DEGREES.filter(d => F.degrees[d.id]), d => d.pts);
   const people = sum(F.people, p => (PEOPLE.find(x => x.id === p.kind) || { pts:0 }).pts);
   const puzzles = CIPHERS.filter(c => F.solved[c.id]).length * CIPHER_POINTS;
-  return { places, skills, people, puzzles, total:places + skills + people + puzzles };
+  const sets = setsDone().length * SET_POINTS, missions = countOf(F.missions) * MISSION_POINTS;
+  return { places, skills, people, puzzles, sets, missions, total:places + skills + people + puzzles + sets + missions };
 }
 const FIELD_BADGES = [
   { icon:'📍', name:'On the map', how:'Check in anywhere with GPS', ok:() => stampCount() >= 1 },
@@ -99,17 +83,68 @@ const FIELD_BADGES = [
   { icon:'💬', name:'Good conversation', how:'Log your first conversation', ok:() => Q.field.people.length >= 1 },
   { icon:'🌟', name:'Met a legend', how:'Talk with someone well known', ok:() => Q.field.people.some(p => p.kind === 'known') },
   { icon:'🫂', name:'Whole community', how:'Talk with all 8 kinds of people', ok:() => PEOPLE.every(k => Q.field.people.some(p => p.kind === k.id)) },
-  { icon:'🔓', name:'Code breaker', how:'Solve every cipher', ok:() => CIPHERS.every(c => Q.field.solved[c.id]) },
+  { icon:'🔓', name:'Code breaker', how:'Solve 6 ciphers', ok:() => CIPHERS.filter(c => Q.field.solved[c.id]).length >= 6 },
+  { icon:'🧠', name:'Master code breaker', how:'Solve every cipher', ok:() => CIPHERS.every(c => Q.field.solved[c.id]) },
+  { icon:'🧭', name:'Trailblazer', how:'Check in at 25 landmarks', ok:() => landmarkCount() >= 25 },
+  { icon:'🗃️', name:'Collector', how:'Finish a landmark collection', ok:() => setsDone().length >= 1 },
+  { icon:'🎰', name:'Summer camper', how:'Finish the Las Vegas collection', ok:() => setsDone().includes('vegas') },
+  { icon:'🐻', name:'Argent’s zoo', how:'Find the red rabbit and the blue bear', ok:() => !!(Q.field.stamps['lm:leap'] && Q.field.stamps['lm:argent']) },
+  { icon:'🛂', name:'Passport', how:'Check in in 5 states', ok:() => statesVisited() >= 5 },
+  { icon:'🎯', name:'Mission ready', how:'Finish 3 weekly missions', ok:() => countOf(Q.field.missions) >= 3 },
+  { icon:'⚡', name:'Perfect week', how:'Finish all 3 missions in one week', ok:() => { const n = {}; Object.keys(Q.field.missions).forEach(k => { const w = k.split(':')[0]; n[w] = (n[w] || 0) + 1; }); return Object.values(n).some(x => x >= 3); } },
 ];
 
+/* Three missions a week, the same for everyone: one at home, one with people, one outside.
+   They change on Mondays and complete themselves from dates already saved with progress. */
+const dayNumber = ymd => Math.round(Date.parse(ymd + 'T00:00:00Z') / 86400000);
+const weekOf = ymd => Math.floor((dayNumber(ymd) + 3) / 7);
+const thisWeek = o => Object.values(o).filter(v => { const d = typeof v === 'string' ? v : v && v.on; return /^\d{4}-\d\d-\d\d$/.test(d || '') && weekOf(d) === weekOf(TODAY_YMD); }).length;
+const stampsNow = test => thisWeek(Object.fromEntries(Object.entries(Q.field.stamps).filter(([id]) => test(id))));
+const MISSIONS = [
+  [ { id:'doors', text:'Open 5 new doors in a quest', goal:5, n:() => thisWeek(Q.found) },
+    { id:'cipher', text:'Solve a cipher', goal:1, n:() => thisWeek(Q.field.solved), can:() => CIPHERS.some(c => stampCount() >= c.need && (!Q.field.solved[c.id] || thisWeek({ x:Q.field.solved[c.id] }))) },
+    { id:'lessons', text:'Learn 3 new things from Ping', goal:3, n:() => thisWeek(Q.cat.learned), can:() => CAT_LESSONS.length - lessonsLearned().length + thisWeek(Q.cat.learned) >= 3 } ],
+  [ { id:'talk', text:'Have a real conversation and write down what you learned', goal:1, n:() => thisWeek(Q.field.people) },
+    { id:'newer', text:'Help someone newer than you', goal:1, n:() => thisWeek(Q.field.people.filter(p => p.kind === 'newer')) },
+    { id:'organizer', text:'Ask an organizer or volunteer how you can help', goal:1, n:() => thisWeek(Q.field.people.filter(p => p.kind === 'organizer')) },
+    { id:'teacher', text:'Ask a teacher a question you’re curious about', goal:1, n:() => thisWeek(Q.field.people.filter(p => p.kind === 'teacher')) } ],
+  [ { id:'stamp', text:'Check in at any place on the map', goal:1, n:() => stampsNow(() => true) },
+    { id:'group', text:'Check in at a meetup, makerspace or ham club', goal:1, n:() => stampsNow(id => ['meetup', 'maker', 'hamradio'].includes((byId.get(id) || {}).category)) },
+    { id:'photo', text:'Check in somewhere new and take a photo', goal:1, n:() => thisWeek(Object.values(Q.field.stamps).filter(s => s.photo)) } ],
+];
+/* A mission that can no longer be done, such as when every cipher is solved, gives way to the next. */
+const weeklyMissions = () => MISSIONS.map((list, i) => {
+  const w = weekOf(TODAY_YMD), done = list.find(m => Q.field.missions[w + ':' + m.id]);
+  if (done) return done;
+  const from = (w + i) % list.length, order = [...list.slice(from), ...list.slice(0, from)];
+  return order.find(m => !m.can || m.can()) || order[0];
+});
+function settleMissions(){
+  const w = weekOf(TODAY_YMD);
+  weeklyMissions().forEach(m => { const k = w + ':' + m.id; if (!Q.field.missions[k] && m.n() >= m.goal) Q.field.missions[k] = TODAY_YMD; });
+}
+
+/* What else is worth the trip: real entries from the map, closest first. */
+function nearbyFor(l){
+  const pick = (cats, miles, n, test = () => true) => RESOURCES.filter(r => cats.includes(r.category) && (r.category === 'con' ? !isVague(r) : exactPin(r)) && !looksInactive(r) && test(r)).map(r => ({ r, d:milesTo(l, r) })).filter(o => o.d <= miles).sort((a, b) => a.d - b.d).slice(0, n);
+  return { con:pick(['con'], 150, 2, r => r.next && !isPast(r)), group:pick(['meetup', 'maker', 'hamradio'], 40, 3), school:pick(['school'], 40, 1),
+    landmark:LANDMARKS.filter(x => x !== l && !Q.field.stamps['lm:' + x.id]).map(x => ({ l:x, d:milesTo(l, x) })).sort((a, b) => a.d - b.d)[0] };
+}
+
 const MILE = 1609.34;
-const placeRadius = r => r.category === 'con' ? 1.5 : r.category === 'school' ? .75 : .25;
+/* Some listings have no exact address, so their pin sits in the middle of a city, often on top of
+   others. Those can't be stamped: standing downtown isn't the same as being at the club. */
+const streetNumber = r => ((r.address || '').match(/\b\d+[A-Za-z]?(?:-\d+)?(?=\s+\w)/) || [''])[0];
+const pinShare = RESOURCES.reduce((m, r) => { const k = r.lat + ',' + r.lng; return m.set(k, (m.get(k) || new Set()).add(streetNumber(r))); }, new Map());
+const exactPin = r => !isVague(r) && pinShare.get(r.lat + ',' + r.lng).size === 1 && (!!streetNumber(r) || r.category === 'school');
+/* A con with only a city pin gets a circle wide enough for the city's venues. */
+const placeRadius = r => r.category === 'con' ? (exactPin(r) ? 1.5 : 6) : r.category === 'school' ? .75 : .25;
 /* What can be stamped from this spot. A con counts only while it's running. */
 function inRange(pos){
   const slack = Math.min(pos.accuracy / MILE, .3), hit = [];
   LANDMARKS.forEach(l => { const d = milesTo(pos, l); if (d <= l.radius + slack) hit.push({ id:'lm:' + l.id, lm:l, d }); });
   RESOURCES.forEach(r => {
-    if (isVague(r) || (r.category === 'con' && !isOngoing(r))) return;
+    if (r.category === 'con' ? isVague(r) || !isOngoing(r) : !exactPin(r)) return;
     const d = milesTo(pos, r);
     if (d <= placeRadius(r) + slack) hit.push({ id:resourceId(r), r, d });
   });
@@ -159,12 +194,23 @@ function openField(){
   screen('Real-world game', `Level: ${lv[1]}.${nx ? ` ${nx[0] - pts} points to ${nx[1]}.` : ' Top level!'} Go places, meet people and build your skills.`);
   row(primary(miniButton('📍 Check in where I am', checkIn)));
   const opt = (icon, name, line, fn) => questBody.appendChild(qButton('qopt', `<span class="qi" aria-hidden="true">${icon}</span><span><b>${esc(name)}</b><span>${esc(line)}</span></span>`, fn));
+  const wk = weeklyMissions();
+  opt('🎯', 'This week’s missions', `${wk.filter(m => Q.field.missions[weekOf(TODAY_YMD) + ':' + m.id]).length} of 3 done. New ones every Monday.`, showMissions);
   opt('🗿', 'Landmark hunt', `${landmarkCount()} of ${LANDMARKS.length} found. Solve the riddle, then go there.`, showLandmarks);
   opt('💬', 'People', `${plural(F.people.length, 'conversation')} logged. Learn from the community.`, showPeople);
   opt('📜', 'Certs and degrees', `${countOf(F.certs) + countOf(F.degrees)} earned. Your real skills count.`, showSkills);
   opt('🔐', 'Ciphers', `${countOf(F.solved)} of ${CIPHERS.length} solved. Check-ins unlock more.`, showCiphers);
   opt('🏆', 'Scoreboard', `${pts} points. Compare with friends.`, showBoard);
   row(miniButton('Badges and log', showLogbook), miniButton('Back to quests', pickQuest));
+  catOnce('field');
+}
+function showMissions(){
+  settleMissions(); saveQuest();
+  screen('This week’s missions', `One to do at home, one with people, and one outside. Each is worth ${MISSION_POINTS} points. They change on Monday.`);
+  const go = { doors:pickQuest, cipher:showCiphers, lessons:askPing, talk:showPeople, newer:showPeople, organizer:showPeople, teacher:showPeople };
+  weeklyMissions().forEach(m => { const got = !!Q.field.missions[weekOf(TODAY_YMD) + ':' + m.id]; fieldRow(m.text, got ? '✓ Done' : m.goal > 1 ? `${Math.min(m.n(), m.goal)} of ${m.goal}` : `+${MISSION_POINTS}`, got, go[m.id] || checkIn); });
+  fieldNote(`${plural(countOf(Q.field.missions), 'mission')} finished so far.`);
+  row(miniButton('Back', openField));
 }
 
 /* ---- Check-in ---- */
@@ -204,7 +250,7 @@ function showStamp(id, badges = [], message = ''){
   d.innerHTML = `<div class="qtag">Stamped ${esc(s.on)} · +${(l ? 100 : r ? checkinPoints(r) : 0) + (s.photo ? PHOTO_POINTS : 0)}</div>` + badgeHtml(badges);
   if (typeof pic === 'string' && pic.startsWith('data:image/jpeg;base64,')){ const i = new Image(); i.src = pic; i.className = 'stampshot'; i.alt = 'Your photo of ' + stampName(id); d.appendChild(i); }
   questBody.appendChild(d);
-  if (l) fieldNote(l.about);
+  if (l){ fieldNote(l.about); setLine(l); }
   if (message) fieldNote(message, 'fieldmsg');
   if (!s.photo) fieldNote(`Add a photo for ${PHOTO_POINTS} more points. A small copy stays in this browser and isn’t uploaded. Ask before photographing people, and follow the place’s photo rules.`);
   const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.setAttribute('capture', 'environment'); input.hidden = true;
@@ -212,6 +258,14 @@ function showStamp(id, badges = [], message = ''){
   questBody.appendChild(input);
   const shot = miniButton(s.photo ? 'Replace photo' : '📸 Take a photo', () => input.click()); if (!s.photo) primary(shot);
   row(shot, miniButton('Check in again', checkIn), miniButton('Back', openField));
+  if (l) showNearby(l);
+}
+function setLine(l){ const s = LANDMARK_SETS[l.set], n = setFound(l.set), of = setRows(l.set).length; fieldNote(`${s.icon} ${s.name}: ${n} of ${of} found${n === of ? `. Collection finished, +${SET_POINTS}!` : ''}`); }
+function showNearby(l){
+  const near = nearbyFor(l), all = [...near.con, ...near.group, ...near.school];
+  if (all.length) fieldHead('While you’re there');
+  all.forEach(o => questBody.appendChild(stopButton(o.r, (o.r.next && !isPast(o.r) ? fmtDates(o.r) + ' · ' : '') + (exactPin(o.r) ? fmtMiles(o.d) : 'in ' + o.r.city))));
+  if (near.landmark){ fieldHead('Next closest mystery'); fieldRow('Mystery in ' + near.landmark.l.city, fmtMiles(near.landmark.d), false, () => showLandmark(near.landmark.l)); }
 }
 /* Redrawing on a canvas shrinks the picture and drops its hidden data, such as GPS tags. */
 async function savePhoto(id, file){
@@ -228,23 +282,35 @@ async function savePhoto(id, file){
 }
 
 /* ---- Landmarks ---- */
-function drawLandmarks(){
+function drawLandmarks(list = LANDMARKS){
   questLayer.clearLayers();
-  LANDMARKS.forEach(l => { const got = Q.field.stamps['lm:' + l.id];
+  list.forEach(l => { const got = Q.field.stamps['lm:' + l.id];
     L.marker([l.lat, l.lng], { icon:L.divIcon({ className:'', iconSize:[30, 30], iconAnchor:[15, 15], html:`<div class="lmpin${got ? ' got' : ''}">${got ? '★' : '?'}</div>` }), zIndexOffset:1300, alt:got ? l.name : 'Mystery landmark in ' + l.city, title:got ? l.name : 'Mystery landmark' }).on('click', () => showLandmark(l)).addTo(questLayer); });
 }
+const landmarkRow = l => { const got = !!Q.field.stamps['lm:' + l.id]; fieldRow(got ? l.name : 'Mystery in ' + l.city, got ? '★ Found' : suggestLoc ? fmtMiles(milesTo(suggestLoc, l)) : '100 pts', got, () => showLandmark(l)); };
+const landmarkOrder = list => list.slice().sort((a, b) => suggestLoc ? milesTo(suggestLoc, a) - milesTo(suggestLoc, b) : a.city.slice(-2).localeCompare(b.city.slice(-2)) || a.city.localeCompare(b.city));
 function showLandmarks(){
   screen('Landmark hunt', 'Each riddle points to a real place. Go there and check in for 100 points, plus 50 for a photo.');
   fieldNote('Stay on public ground, go during open hours, and bring a grown-up if you’re a kid. Never play while driving.');
-  LANDMARKS.slice().sort((a, b) => suggestLoc ? milesTo(suggestLoc, a) - milesTo(suggestLoc, b) : a.city.localeCompare(b.city)).forEach(l => { const got = !!Q.field.stamps['lm:' + l.id]; fieldRow(got ? l.name : 'Mystery in ' + l.city, got ? '★ Found' : '100 pts', got, () => showLandmark(l)); });
-  row(miniButton('Back', openField));
-  drawLandmarks(); fitQuest(LANDMARKS.map(l => [l.lat, l.lng]), 5);
+  if (suggestLoc){ fieldHead('Closest to you'); landmarkOrder(LANDMARKS.filter(l => !Q.field.stamps['lm:' + l.id])).slice(0, 4).forEach(landmarkRow); }
+  fieldHead(`Collections · +${SET_POINTS} for each one you finish`);
+  Object.keys(LANDMARK_SETS).forEach(k => { const n = setFound(k), of = setRows(k).length; fieldRow(LANDMARK_SETS[k].icon + ' ' + LANDMARK_SETS[k].name, n === of ? '★ Finished' : `${n} of ${of}`, n === of, () => showSet(k)); });
+  row(miniButton(`All ${LANDMARKS.length} by ${suggestLoc ? 'distance' : 'state'}`, () => showSet('')), miniButton('Back', openField));
+  drawLandmarks(); fitQuest(LANDMARKS.filter(l => l.lng > -130).map(l => [l.lat, l.lng]), 5);
+}
+function showSet(key){
+  const list = key ? setRows(key) : LANDMARKS, s = LANDMARK_SETS[key];
+  screen(s ? s.name : 'All landmarks', s && s.line || '');
+  landmarkOrder(list).forEach(landmarkRow);
+  row(miniButton('Back', showLandmarks));
+  drawLandmarks(list); fitQuest(list.map(l => [l.lat, l.lng]), 11);
 }
 function showLandmark(l){
   if (Q.field.stamps['lm:' + l.id]){ showStamp('lm:' + l.id); return; }
   screen('Mystery in ' + l.city, '“' + l.clue + '”');
   const tell = miniButton('Give me the answer', () => { tell.remove(); const a = document.createElement('div'); a.innerHTML = `<div class="qtag">${esc(l.name)}</div><p>${esc(l.about)}</p><p>${esc(l.tip)}</p>`; questBody.insertBefore(a, buttons); });
   const buttons = row(primary(miniButton('📍 I’m here', checkIn)), tell, miniButton('All landmarks', showLandmarks));
+  setLine(l); showNearby(l);
   drawLandmarks(); fitQuest([[l.lat, l.lng]], 12);
 }
 
@@ -314,7 +380,7 @@ function showBoard(){
   const d = document.createElement('div');
   d.innerHTML = `<table class="board"><thead><tr><th>Player</th><th>Level</th><th>Check-ins</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td>${esc(r.name)}</td><td>${esc(levelFor(r.total)[1])}</td><td>${Number(r.stamps)}</td><td>${Number(r.total)}</td></tr>`).join('')}</tbody></table>`;
   questBody.appendChild(d);
-  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${total - p.total} from quests.`);
+  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.missions} from missions, ${total - p.total} from quests.`);
   fieldHead('Play with friends');
   fieldNote('Send a friend your score card, and paste theirs here. It holds your nickname, points, and check-in and badge counts. Scores run on trust, so play fair.');
   const name = field('Your nickname (skip your real name)', 24); name.value = F.name;

@@ -41,7 +41,7 @@ const Q = (() => {
   const blank = { found:{}, been:{}, wins:{}, run:null }, cat = c => ({ learned:{}, said:{}, quiet:false, ...c });
   try { const old = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}'); return { ...blank, ...old, cat:cat(old.cat), field:cleanField(old.field) }; } catch(e){ return { ...blank, cat:cat(), field:cleanField() }; }
 })();
-function saveQuest(){ try { localStorage.setItem(QUEST_KEY, JSON.stringify(Q)); } catch(e){ /* private mode — progress lasts for this visit only */ } }
+function saveQuest(){ settleMissions(); try { localStorage.setItem(QUEST_KEY, JSON.stringify(Q)); } catch(e){ /* private mode — progress lasts for this visit only */ } }
 const foundRows = () => Object.keys(Q.found).map(id => byId.get(id)).filter(Boolean);
 const beenRows = () => Object.keys(Q.been).map(id => byId.get(id)).filter(Boolean);
 const uniq = list => new Set(list).size;
@@ -371,7 +371,7 @@ function renderLogbook(){
     + bar('States', uniq(f.map(r => r.st)), uniq(RESOURCES.map(r => r.st))) + bar('Kinds of place', uniq(f.map(r => r.category)), Object.keys(CATEGORIES).length)
     + bar('Cons', f.filter(r => r.category === 'con').length, RESOURCES.filter(r => r.category === 'con').length)
     + bar('Schools', f.filter(r => r.category === 'school').length, RESOURCES.filter(r => r.category === 'school').length)
-    + bar('Ping’s lessons', lessonsLearned().length, CAT_LESSONS.length) + bar('Landmarks', landmarkCount(), LANDMARKS.length)
+    + bar('Ping’s lessons', lessonsLearned().length, CAT_LESSONS.length) + bar('Landmarks', landmarkCount(), LANDMARKS.length) + bar('States visited', statesVisited(), uniq(RESOURCES.map(r => r.st)))
     + `<ul class="qbadges">${BADGES.map(b => { const ok = b.ok(f); return `<li class="${ok ? 'got' : ''}"><span aria-hidden="true">${b.icon}</span><span><b>${esc(b.name)}</b><span>${ok ? 'Earned' : esc(b.how)}</span></span></li>`; }).join('')}</ul>`;
   el.appendChild(d);
   const det = document.createElement('details'); det.className = 'trail';
