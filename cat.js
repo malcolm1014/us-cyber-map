@@ -239,7 +239,7 @@ function askPing(){
   const top = [];
   if (here) top.push(miniButton('What’s near here?', () => { catSay(localLines(here, [here])); questCard.scrollTop = 0; }));
   top.push(miniButton('How do I play?', () => { catSay([...CAT_TALK.welcome.slice(1, 3), ...CAT_TALK.doors]); questCard.scrollTop = 0; }),
-    miniButton('Tour the map', () => greet(true)), ...(Q.cat.said.nohello ? [miniButton('Greet me again', () => { delete Q.cat.said.nohello; saveQuest(); askPing(); })] : []),
+    miniButton('Tour the map', () => greet(true)), ...(Q.cat.said.no3d ? [miniButton('Bring back 3D Ping', () => { pingShow(true); askPing(); })] : []), ...(Q.cat.said.nohello ? [miniButton('Greet me again', () => { delete Q.cat.said.nohello; saveQuest(); askPing(); })] : []),
     miniButton(Q.cat.quiet ? 'Let Ping talk' : 'Hush, Ping', () => { Q.cat.quiet = !Q.cat.quiet; saveQuest(); askPing(); }), miniButton('Back to the quest', back));
   row(...top);
   Object.keys(CAT_SETS).forEach(set => {

@@ -12,6 +12,10 @@ const TRIPS = [
   { id:'gulf', icon:'🚀', name:'Rocket road', line:'Follow the moon rockets from Alabama to Texas.', stops:['rocket', 'mcwane', 'infinity', 'wwii', 'houston'] },
   { id:'plains', icon:'🌽', name:'Missiles and corn', line:'Across the plains, from a strange tower to a corn palace.', stops:['devils', 'sdair', 'minuteman', 'cornpalace'] },
   { id:'desert', icon:'🌵', name:'Desert secrets', line:'A missile, a sealed world, a crater and the stars.', stops:['titan', 'pima', 'biosphere', 'meteor', 'lowell'] },
+  { id:'sunshine', icon:'🧜', name:'Mermaids to moonshots', line:'Across Florida, from a spring full of mermaids to the launch pads.', stops:['weeki', 'mosi', 'phoebe', 'dali', 'orlandosci', 'ponce', 'kennedy'] },
+  { id:'queens', icon:'🌐', name:'The whole world in a day', line:'A steel planet, real rockets and a subway station that never moves.', stops:['unisphere', 'nysci', 'movingimage', 'transit'] },
+  { id:'ocean', icon:'🐛', name:'Battleships and bugs', line:'A big ship, a bigger bug and some very old computers.', stops:['cove', 'bluebug', 'rwpark', 'ricm'] },
+  { id:'bigsky', icon:'🐄', name:'Big things, big sky', line:'The Dakotas think large.', stops:['sue', 'dignity', 'walldrug', 'sdair'] },
   { id:'northwest', icon:'🌲', name:'Goonies to sparks', line:'Up the Northwest, from a movie jail to a troll.', stops:['goonies', 'kontrol', 'omsi', 'connections', 'troll', 'spark'] },
 ];
 const tripStops = t => t.stops.map(id => LANDMARKS.find(l => l.id === id)), tripFound = t => t.stops.filter(id => Q.field.stamps['lm:' + id]).length;

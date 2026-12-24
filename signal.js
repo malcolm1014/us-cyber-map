@@ -29,7 +29,7 @@ const CLUES = [
     story:'You find Pong’s note on a shared computer. Anyone may read it. Nobody may change it or run it. Linux gives each permission a number.',
     evidence:'read    = 4\nwrite   = 2\nrun     = 1\n\nPong’s note:  r--', ask:'Which number means read only?', hint:'Add up only what’s allowed.', skill:'File permissions',
     why:'Add the numbers for what’s allowed: 4 is read, 6 is read and write, 7 is everything. Give people only what they need, and nothing extra.' },
-  { id:'lock', n:'36', icon:'🦩', title:'The weird little lock', sets:['odd', 'play', 'giant', 'screen'], cats:['meetup', 'maker', 'library'], place:'a landmark that’s weird, giant, from a movie or full of games, or any meetup, makerspace or library',
+  { id:'lock', n:'36', icon:'🦩', title:'The weird little lock', sets:['odd', 'play', 'giant', 'screen', 'art'], cats:['meetup', 'maker', 'library'], place:'a landmark that’s weird, giant, handmade, from a movie or full of games, or any meetup, makerspace or library',
     look:'What here would make a stranger ask “why?”',
     story:'A tiny lock guards the last feather. Each dial can show any letter from A to Z, or any number from 0 to 9.',
     evidence:'A–Z  =  26 choices\n0–9  =  10 choices', ask:'How many choices does each dial have?', hint:'Add them together.', skill:'Why long passwords win',

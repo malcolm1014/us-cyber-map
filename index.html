@@ -807,6 +807,13 @@
   .qbadges li b{ display:block; } .qbadges li span span{ color:var(--muted); } .qbadges li.got span span{ color:var(--gold); }
   /* Ping, the quest cat */
   .catbox{ display:grid; grid-template-columns:58px 1fr; gap:6px 10px; margin:4px 0 14px; }
+  #ping3d{ position:fixed; left:0; top:0; z-index:1260; width:180px; height:180px; pointer-events:none; will-change:transform; }
+  #ping3d[hidden], #pingSay[hidden]{ display:none; } #ping3d canvas{ display:block; width:100%; height:100%; filter:drop-shadow(0 3px 3px rgba(0,0,0,.55)); }
+  #pingHit{ position:absolute; left:31%; top:33%; width:38%; height:52%; padding:0; background:none; border:none; border-radius:40%; pointer-events:auto; cursor:grab; touch-action:none; -webkit-tap-highlight-color:transparent; } #pingHit:active{ cursor:grabbing; } #pingHit:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .pingfloat{ position:absolute; top:26%; font-size:20px; opacity:0; animation:pingfloat 1.5s ease-out; } @keyframes pingfloat{ 0%{ opacity:0; transform:translateY(14px) scale(.5); } 25%{ opacity:1; } 100%{ opacity:0; transform:translateY(-52px) scale(1.15); } }
+  #pingSay{ position:fixed; left:0; top:0; z-index:1262; max-width:min(270px, calc(100vw - 16px)); padding:9px 11px; background:#17231F; color:var(--text); border:1px solid var(--accent); border-radius:12px; font:500 .82rem/1.4 var(--sans); } #pingSay p{ margin:0; } #pingSay .btnrow{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  body.ping3d .catbox{ grid-template-columns:74px 1fr; } body.ping3d .catface{ height:88px; } body.ping-talk .catface svg, body.ping-pin .catpin svg{ visibility:hidden; }
+  @media (max-width:760px){ #ping3d{ width:140px; height:140px; } }
   .catface{ cursor:pointer; align-self:end; } .cat{ display:block; width:100%; height:auto; overflow:visible; }
   .catmsg{ position:relative; cursor:pointer; min-height:88px; padding:10px 12px; background:#17231F; border:1px solid var(--accent); border-radius:12px 12px 12px 3px; }
   .catmsg b{ font-size:.74rem; color:var(--accent); }
@@ -2910,6 +2917,7 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferr
 <script src="conday.js"></script>
 <script src="backup.js"></script>
 <script src="quest.js"></script>
+<script src="ping3d.js"></script>
 <script src="greet.js"></script>
 </body>
 </html>

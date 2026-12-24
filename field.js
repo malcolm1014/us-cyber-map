@@ -50,7 +50,7 @@ const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
   const sets = o(x.sets), trips = o(x.trips);
   if (x.roster !== 2) oldSets(o(x.stamps)).forEach(k => { sets[k] = sets[k] || 'earlier'; });
-  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24) };
+  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '' };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
@@ -188,7 +188,8 @@ const primary = b => { b.classList.add('primary'); return b; };
 /* Run a change, save it, and return the badges it earned. */
 function earn(change){
   const before = BADGES.filter(b => b.ok(foundRows())); change(); saveQuest(); renderLogbook();
-  return BADGES.filter(b => b.ok(foundRows()) && !before.includes(b));
+  const won = BADGES.filter(b => b.ok(foundRows()) && !before.includes(b)); if (typeof pingCheer === 'function') pingCheer(won);
+  return won;
 }
 const badgeHtml = list => list.map(b => `<div class="qbadge"><span aria-hidden="true">${b.icon}</span> Badge earned: <b>${esc(b.name)}</b></div>`).join('');
 function showBadges(list){ const d = document.createElement('div'); d.innerHTML = badgeHtml(list); questBody.appendChild(d); }
@@ -219,6 +220,7 @@ function openField(){
   opt('🔐', 'Ciphers', `${countOf(F.solved)} of ${CIPHERS.length} solved. Check-ins unlock more.`, showCiphers);
   fieldHead('Show it off');
   opt('🔋', 'My electronic badge', 'Light it up, then show it off.', showBadge);
+  opt('🎩', 'Ping’s closet', `${OUTFITS.filter(o => o.ok()).length} of ${OUTFITS.length} outfits. Dress up your guide.`, () => showCloset());
   opt('🏆', 'Scoreboard', `${pts} points. Compare with friends.`, showBoard);
   opt('💾', 'Back up or move', 'Get a code, so a new phone doesn’t mean starting over.', showBackup);
   row(miniButton('Badges and log', showLogbook), miniButton('Back to quests', pickQuest));
