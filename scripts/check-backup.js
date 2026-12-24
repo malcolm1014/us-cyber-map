@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), read = f =
 const top = f => { const t = read(f); return t.slice(0, t.indexOf('/* ---- Page half')); };
 const c = vm.createContext({ console, TextEncoder, TextDecoder, Blob, CompressionStream, DecompressionStream, btoa, atob, Uint8Array, URL });
 const field = read('field.js'), people = field.slice(field.indexOf('const PEOPLE = ')), seed = read('legends.js').match(/const seedOf = .*/)[0];
-vm.runInContext(`const TODAY_YMD = '2026-12-24', LEGEND_POINTS = [30, 20, 10], QUESTS = [{ key:'con' }, { key:'season' }];\n${people.slice(0, people.indexOf('\n];') + 3)}\n${seed}\n${top('backup.js')}\nglobalThis.G = { cleanSave, mergeSaves, packSave, unpackSave, PEOPLE, seedOf, toText };`, c);
+vm.runInContext(`const TODAY_YMD = '2026-12-24', LEGEND_POINTS = [30, 20, 10], CARE_DAILY = 10, QUESTS = [{ key:'con' }, { key:'season' }];\n${people.slice(0, people.indexOf('\n];') + 3)}\n${seed}\n${top('backup.js')}\nglobalThis.G = { cleanSave, mergeSaves, packSave, unpackSave, PEOPLE, seedOf, toText };`, c);
 const G = c.G; let bad = 0, n = 0; const ok = (what, yes) => { n++; if (!yes){ bad++; console.log('FAIL', what); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 let s = 7; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }, int = k => Math.floor(rnd() * k), day = () => `2026-${String(1 + int(12)).padStart(2, '0')}-${String(1 + int(24)).padStart(2, '0')}`;
 const some = (keys, make) => Object.fromEntries(keys.filter(() => rnd() < .5).map(k => [k, make()])), ids = Array.from({ length:40 }, (_, i) => `place ${i}|city, st|st`), lm = ['lm:phoebe', 'lm:sphere', 'lm:mob'], ks = ['aa', 'bb', 'cc', 'dd'];

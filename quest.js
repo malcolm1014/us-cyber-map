@@ -307,7 +307,7 @@ function showStep(){
   fitQuest([here, ...questDoors.map(o => [o.r.lat, o.r.lng])], 11);
 }
 function openDoor(o){
-  const run = Q.run, r = o.r, id = resourceId(r), before = BADGES.filter(b => b.ok(foundRows()));
+  const run = Q.run, r = o.r, id = resourceId(r), before = BADGES.filter(b => b.ok(foundRows())), was = progressNow();
   const isNew = !Q.found[id], newState = !run.stops.some(x => (byId.get(x) || {}).st === r.st);
   if (typeof pingDo === 'function') pingDo('wow', 1.4);
   run.stops.push(id); run.doors = null; if (isNew) Q.found[id] = TODAY_YMD;
@@ -315,6 +315,7 @@ function openDoor(o){
   if (quest.steps && run.stops.length === quest.steps.length) Q.wins[run.quest] = TODAY_YMD;
   saveQuest(); renderLogbook();
   reveal(r, isNew, BADGES.filter(b => b.ok(foundRows()) && !before.includes(b)));
+  pingReward(was, BADGES.filter(b => b.ok(foundRows()) && !before.includes(b)));
   if (!Q.cat.quiet) catSay(doorLines(r, newState));
   drawQuest(run, []); fitQuest([[r.lat, r.lng]], 11);
 }

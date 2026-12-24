@@ -812,6 +812,18 @@
   #pingHit{ position:absolute; left:31%; top:33%; width:38%; height:52%; padding:0; background:none; border:none; border-radius:40%; pointer-events:auto; cursor:grab; touch-action:none; -webkit-tap-highlight-color:transparent; } #pingHit:active{ cursor:grabbing; } #pingHit:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
   .pingfloat{ position:absolute; top:26%; font-size:20px; opacity:0; animation:pingfloat 1.5s ease-out; } @keyframes pingfloat{ 0%{ opacity:0; transform:translateY(14px) scale(.5); } 25%{ opacity:1; } 100%{ opacity:0; transform:translateY(-52px) scale(1.15); } }
   #pingSay{ position:fixed; left:0; top:0; z-index:1262; max-width:min(270px, calc(100vw - 16px)); padding:9px 11px; background:#17231F; color:var(--text); border:1px solid var(--accent); border-radius:12px; font:500 .82rem/1.4 var(--sans); } #pingSay p{ margin:0; } #pingSay .btnrow{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  #ping3d.big{ width:230px; height:230px; } body.ping-gift #ping3d{ z-index:1312; } body.ping-gift #pingHit{ pointer-events:none; }
+  #pingCap{ position:fixed; left:0; top:0; z-index:1259; max-width:min(250px, calc(100vw - 12px)); padding:3px 10px; border-radius:14px; background:rgba(7,11,18,.88); color:var(--text); font:500 .76rem/1.4 var(--sans); text-align:center; pointer-events:none; } #pingCap[hidden]{ display:none; }
+  #pingPlay{ position:fixed; inset:0; z-index:1258; touch-action:none; cursor:none; } #pingPlay .playbar{ position:absolute; left:50%; top:14px; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; align-items:center; gap:10px; padding:8px 10px 8px 14px; background:#17231F; border:1px solid var(--accent); border-radius:12px; font:500 .84rem/1.35 var(--sans); color:var(--text); cursor:default; }
+  .reddot{ position:absolute; left:-7px; top:-7px; width:14px; height:14px; border-radius:50%; background:#FF3B3B; box-shadow:0 0 12px 4px rgba(255,59,59,.65); pointer-events:none; }
+  #pingGift{ position:fixed; inset:0; z-index:1310; display:grid; place-items:center; padding:16px; background:rgba(4,7,12,.78); overflow:hidden; } .giftbox{ width:min(400px, 100%); max-height:calc(100dvh - 32px); display:flex; flex-direction:column; padding:14px 20px 20px; text-align:center; background:#101A17; border:1px solid var(--accent); border-radius:18px; color:var(--text); font-family:var(--sans); }
+  .giftcat{ flex:none; height:178px; display:grid; place-items:end center; } .giftcat svg{ width:120px; } body.ping3d .giftcat svg{ visibility:hidden; } .giftbox h2{ margin:6px 0 4px; font-size:1.25rem; } .giftbox h2:focus{ outline:none; } .giftline{ margin:0 0 12px; font-size:.9rem; line-height:1.45; } .giftbox .btnrow{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  .giftlist{ list-style:none; margin:0 0 12px; padding:0; min-height:0; overflow-y:auto; } .giftlist:empty{ margin:0; } .giftlist em{ font-style:normal; color:var(--accent); } .giftlist li{ display:flex; gap:12px; align-items:center; text-align:left; padding:9px 12px; margin-bottom:8px; background:#17231F; border-radius:12px; animation:giftpop .35s ease-out backwards; } .giftlist span{ font-size:1.7rem; line-height:1; } .giftlist b{ display:block; font-size:.95rem; } .giftlist small{ font-size:.8rem; line-height:1.4; display:block; }
+  @keyframes giftpop{ from{ opacity:0; transform:scale(.8); } } .confetti{ position:absolute; top:-30px; font-style:normal; font-size:20px; pointer-events:none; animation:confetti 2.4s ease-in both; } @keyframes confetti{ to{ transform:translateY(105vh) rotate(260deg); opacity:.7; } }
+  .bondbar{ height:8px; margin:4px 0 8px; border-radius:4px; background:rgba(255,255,255,.12); overflow:hidden; } .bondbar i{ display:block; height:100%; background:var(--accent); }
+  .shelf{ display:grid; grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); gap:6px; margin:8px 0; } .shelf button{ height:44px; font-size:1.3rem; background:#17231F; color:var(--text); border:1px solid var(--accent); border-radius:10px; cursor:pointer; } .shelf button:disabled{ background:none; border:1px dashed rgba(255,255,255,.22); cursor:default; }
+  @media (max-height:700px){ #pingGift.opened .giftcat{ height:148px; } #pingGift.opened .giftlist li{ padding:7px 11px; margin-bottom:6px; } }
+  @media (prefers-reduced-motion:reduce){ .giftlist li{ animation:none; } }
   body.ping3d .catbox{ grid-template-columns:74px 1fr; } body.ping3d .catface{ height:88px; } body.ping-talk .catface svg, body.ping-pin .catpin svg{ visibility:hidden; }
   @media (max-width:760px){ #ping3d{ width:140px; height:140px; } }
   .catface{ cursor:pointer; align-self:end; } .cat{ display:block; width:100%; height:auto; overflow:visible; }
@@ -2916,6 +2928,7 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferr
 <script src="daily.js"></script>
 <script src="conday.js"></script>
 <script src="backup.js"></script>
+<script src="pinglife.js"></script>
 <script src="quest.js"></script>
 <script src="ping3d.js"></script>
 <script src="greet.js"></script>

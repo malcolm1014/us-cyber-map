@@ -26,7 +26,8 @@ function cleanSave(x){
       cards:pick(f.cards, goodPlace, v => pick(v, goodKey, dateOnly, 50)),
       people:list(f.people).filter(p => PEOPLE.some(k => k.id === p.kind) && goodDate(p.on) && goodText(p.learned, 280)).slice(0, 2000).map(p => ({ kind:p.kind, who:goodText(p.who, 60), learned:goodText(p.learned, 280), on:p.on })),
       friends:list(f.friends).filter(p => goodText(p.name, 24).trim() && [p.total, p.places, p.stamps, p.badges].every(n => whole(n, 1e7))).slice(0, 50).map(p => ({ name:goodText(p.name, 24), total:p.total, places:p.places, stamps:p.stamps, badges:p.badges })),
-      name:goodText(f.name, 24), wear:goodKey(goodText(f.wear, 20)) ? f.wear : '' } };
+      name:goodText(f.name, 24), wear:goodKey(goodText(f.wear, 20)) ? f.wear : '',
+      pets:pick(f.pets, k => goodDate(k) && k <= TODAY_YMD, v => whole(v, CARE_DAILY) && v ? v : undefined), finds:dates(f.finds) } };
 }
 /* Combine two clean saves. The earlier date wins, and so does the higher score. */
 const firstDate = (a, b) => a === 'earlier' ? b : b === 'earlier' ? a : a < b ? a : b;
@@ -41,7 +42,8 @@ function mergeSaves(a, b){
       stamps:joinBy(A.stamps, B.stamps, (x, y) => ({ on:firstDate(x.on, y.on), ...(x.photo || y.photo ? { photo:1 } : {}) })),
       signal:joinBy(A.signal, B.signal, (x, y) => { const best = worth(y) > worth(x) ? y : x, note = best.note || x.note || y.note; return note ? { ...best, note } : best; }),
       legends:joinBy(A.legends, B.legends, (x, y) => y.pts > x.pts ? y : x), hints:joinBy(A.hints, B.hints, Math.max), daily:{ ...A.daily, ...B.daily },
-      cards:joinBy(A.cards, B.cards, d), people:one(A.people, B.people), friends:[...pals.values()].sort((x, y) => y.total - x.total).slice(0, 50), name:A.name || B.name, wear:A.wear || B.wear } };
+      cards:joinBy(A.cards, B.cards, d), people:one(A.people, B.people), friends:[...pals.values()].sort((x, y) => y.total - x.total).slice(0, 50), name:A.name || B.name, wear:A.wear || B.wear,
+      pets:joinBy(A.pets, B.pets, Math.max), finds:d(A.finds, B.finds) } };
 }
 /* ---- The code itself: PINGSAVE1.<Z packed, U plain>.<text>.<check>.END ---- */
 const toText = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };

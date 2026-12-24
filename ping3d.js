@@ -37,7 +37,7 @@ function along(a, b){
 }
 
 /* ---- Poses. Every pose starts from sitting still, then changes what it needs. t is seconds. ---- */
-const SIT = { turn:.24, x:0, y:0, tip:.95, hip:.34, roll:0, squash:1, yaw:0, nod:0, tilt:0, arms:0, a1:0, a2:0, o1:0, o2:0, f1:0, f2:0, h1:0, h2:0, tail:1.1, curl:.8, wag:0, eye:1, smile:0, mouth:0, ears:0 };
+const SIT = { turn:.24, x:0, y:0, tip:.95, hip:.34, roll:0, squash:1, yaw:0, nod:0, tilt:0, arms:0, a1:0, a2:0, o1:0, o2:0, f1:0, f2:0, h1:0, h2:0, tail:1.1, curl:.8, wag:0, eye:1, smile:0, mouth:0, ears:0, k1:0 };
 const wave = (t, speed, size, shift = 0) => Math.sin(t * speed + shift) * size;
 const PING_POSES = {
   sit:t => ({ tail:.75, curl:.5, wag:1.15 + wave(t, 2.6, .42), squash:1 + wave(t, 2, .012), yaw:wave(t, .5, .12) }),
@@ -58,14 +58,31 @@ const PING_POSES = {
   stretch:t => { const k = Math.sin(Math.min(t / 2, 1) * Math.PI); return { tip:.06 - k * .42, hip:.56, f1:k * 1.1, f2:k * 1.1, tail:1.6, curl:.3, wag:wave(t, 4, .3), eye:1 - k, mouth:k * .8, nod:-k * .4 }; },
   groom:t => ({ arms:.9, a1:2 + wave(t, 7, .25), o1:-.25, a2:.1, tilt:.3, nod:.3 + wave(t, 7, .1), eye:.1, tail:.7, curl:.5, wag:-1.1 + wave(t, 2, .3) }),
   sleep:t => ({ tip:.02, hip:.24, squash:.97 + wave(t, 1.6, .035), nod:.35, tilt:.2, f1:.5, f2:.5, tail:.1, curl:1.5, wag:.9 + wave(t, 1.6, .05), eye:0, ears:-.2 }),
+  /* Real cat habits */
+  loaf:t => ({ tip:.02, hip:.25, f1:-1.1, f2:-1.1, squash:1 + wave(t, 1.8, .02), eye:.45, tail:.1, curl:1.3, wag:1 + wave(t, 1.8, .1), turn:.5 }),
+  knead:t => ({ tip:.5, hip:.3, arms:.75, a1:.75 + wave(t, 5, .45), a2:.75 - wave(t, 5, .45), eye:.3, nod:.12, tail:.8, curl:.5, wag:1 + wave(t, 2.5, .3), roll:wave(t, 5, .025) }),
+  blink:t => ({ eye:Math.max(0, Math.min(1, Math.abs((t % 3) - 1.5) * 1.6 - .5)), nod:.08, tilt:.08, tail:.75, curl:.5, wag:1.1 + wave(t, 1.6, .2) }),
+  pounce:t => t < .3 ? { tip:-.12, hip:.45, roll:wave(t, 34, .07), eye:1.2, tail:.3, wag:wave(t, 20, .5), ears:.2 } : { tip:-.1 + Math.min(1, (t - .3) * 3) * .1, hip:.46, y:Math.sin(Math.min(1, (t - .3) / .45) * Math.PI) * .45, arms:.8, a1:1.5, a2:1.5, h1:-.9, h2:-.9, tail:1.2, curl:.1, eye:1.2, ears:.2 },
+  chase:t => ({ tip:.06, hip:.5, turn:-t * 6.5, yaw:-.8, f1:wave(t, 16, .8), f2:-wave(t, 16, .8), h1:-wave(t, 16, .8), h2:wave(t, 16, .8), tail:.35, curl:.4, wag:1.3 }),
+  scratch:t => ({ tilt:.42, roll:-.1, h1:1.5 + wave(t, 32, .22), k1:.55 + wave(t, 32, .06), eye:.1, ears:-.2, tail:.5, curl:.3, wag:-1.1 }),
+  belly:t => ({ tip:1.35, hip:.4, x:.78, y:.46, roll:1.42 + wave(t, 2.4, .06), arms:1, a1:.9 + wave(t, 5, .3), a2:.9 - wave(t, 5, .3), o1:.4, o2:.4, h1:.5 + wave(t, 3, .3), h2:.5 - wave(t, 3, .3), smile:1, tail:.9, curl:.3, wag:wave(t, 4, .7), turn:.12 }),
+  yawn:t => { const k = Math.sin(Math.min(t / 1.9, 1) * Math.PI); return { mouth:k * 1.5, eye:1 - k, nod:-k * .35, ears:-k * .4, tail:.75, curl:.5, wag:1.1 }; },
+  purr:t => ({ smile:1, squash:1 + wave(t, 50, .008) + wave(t, 2, .015), arms:.7, a1:.7 + wave(t, 4.5, .35), a2:.7 - wave(t, 4.5, .35), tilt:wave(t, 1.6, .12), tail:1, curl:.4, wag:.9 + wave(t, 2.4, .5) }),
+  bump:t => { const k = Math.abs(Math.sin(t * 2.4)); return { tip:.7, turn:.05, nod:.2 + k * .55, tilt:wave(t, 2.4, .35), smile:1, tail:1.5, curl:.4, wag:wave(t, 3, .4), y:k * .04 }; },
+  munch:t => ({ tip:.35, hip:.42, nod:.5 + wave(t, 9, .1), mouth:.4 + wave(t, 18, .35), eye:.6, tail:.8, curl:.4, wag:1 + wave(t, 7, .5) }),
+  gift:t => ({ arms:1, a1:1.25 + wave(t, 2, .05), a2:1.25 + wave(t, 2, .05), o1:-.18, o2:-.18, turn:0, tail:1.1, curl:.5, wag:wave(t, 7, 1.2), ears:.15, y:Math.abs(wave(t, 3.5, .04)), eye:1.1 }),
+  box:t => ({ hip:.3, turn:0, y:.05, yaw:wave(t, 1.2, .6), ears:wave(t, 2.4, .1), eye:1.1, tail:1.5, curl:.2, wag:wave(t, 3, .5) }),
+  bat:t => ({ arms:.9, a1:1.1 + wave(t, 7, .7), a2:.15, o1:-.1, yaw:-.15, nod:.3, turn:0, eye:1.15, tail:.75, curl:.4, wag:1.1 + wave(t, 6, .5) }),
   peek:t => ({ yaw:wave(t, 1.1, .5), ears:wave(t, 3, .08), eye:1.1, tilt:wave(t, 1.1, .1) }),
 };
+/* Things Ping holds, sits in or plays with, by pose */
+const PING_PROPS = { gift:'gift', box:'box', bat:'yarn', munch:'fish' };
 const PING_DANCES = ['sway', 'hop', 'groove', 'spin'];
 const poseAt = (name, t) => ({ ...SIT, ...(PING_POSES[name] || PING_POSES.sit)(t) });
 
 /* ---- Turn a pose into parts: { s:shape, m:frame, k:[size x, y, z], c:color, g:glow } ---- */
 const PING_COLORS = { fur:[.47, .56, .74], dark:[.27, .33, .47], pale:[.85, .89, .96], pink:[.95, .62, .69], eye:[.24, .92, .57], black:[.03, .05, .08], white:[1, 1, 1], gold:[1, .77, .24], green:[.2, .8, .5], red:[.92, .26, .3], brown:[.55, .37, .22], navy:[.13, .16, .3], orange:[1, .52, .15] };
-function buildPing(p, wear){
+function buildPing(p, wear, prop){
   const C = PING_COLORS, out = [], add = (s, m, k, c, g = 0) => out.push({ s, m, k, c, g }), ball = (m, at, k, c, g) => add('ball', m4.mul(m, m4.move(...at)), k, c, g);
   const limb = (m, a, b, r, c, g) => { const f = along(a, b); add('ball', m4.mul(m, f.m), [r, f.n / 2 + r * .6, r], c, g); };
   const root = m4.all(m4.move(p.x, p.y, 0), m4.ry(p.turn), m4.rz(p.roll), m4.size(1, p.squash, 1));
@@ -75,7 +92,7 @@ function buildPing(p, wear){
   ball(body, [0, 0, 0], [.35, .33, .56], C.fur); ball(body, [0, .03, -.24], [.385, .37, .38], C.fur); ball(body, [0, -.13, .2], [.25, .23, .36], C.pale);
   [-.3, -.08, .14].forEach(z => ball(body, [0, .13, z], [.3 - Math.abs(z) * .2, .235, .035], C.dark));
   /* Back legs, then front legs. arms blends a front leg from standing on it to waving it. */
-  [[-1, p.h1], [1, p.h2]].forEach(([s, a]) => { const foot = [s * .25, Math.max(.07, .07 + Math.max(0, Math.cos(a * 2) - 1) * -.05), H[2] + .16 + Math.sin(a) * .34]; limb(root, [s * .21, p.hip * .85, H[2] + .02], foot, .13, C.fur); ball(root, [foot[0], foot[1], foot[2] + .07], [.12, .085, .17], C.pale); });
+  [[-1, p.h1], [1, p.h2]].forEach(([s, a]) => { const foot = [s * .25, Math.max(.07, .07 + Math.max(0, Math.cos(a * 2) - 1) * -.05) + (s < 0 ? p.k1 : 0), H[2] + .16 + Math.sin(a) * .34]; limb(root, [s * .21, p.hip * .85, H[2] + .02], foot, .13, C.fur); ball(root, [foot[0], foot[1], foot[2] + .07], [.12, .085, .17], C.pale); });
   [[-1, p.f1, p.a1, p.o1], [1, p.f2, p.a2, p.o2]].forEach(([s, f, a, o]) => {
     const from = [s * .19, S[1] - .1, S[2] + .02], stand = [s * .17, .07 + Math.max(0, Math.sin(f * 1.5)) * .05, S[2] + .12 + Math.sin(f) * .36], r = .5, air = [from[0] + s * Math.sin(o) * r, from[1] - Math.cos(a) * r * Math.cos(o), from[2] + .12 + Math.sin(a) * r * .75];
     const to = stand.map((v, i) => v + (air[i] - v) * p.arms); limb(root, from, to, .105, C.fur); ball(root, [to[0], to[1], to[2] + .04], [.115, .1, .135], C.pale);
@@ -109,6 +126,12 @@ function buildPing(p, wear){
   if (wear === 'grad'){ ball(top, [0, .04, 0], [.29, .13, .29], C.navy); add('box', m4.all(top, m4.move(0, .2, 0), m4.rx(.3), m4.ry(.6)), [.36, .025, .36], C.navy, .25); limb(top, [0, .24, 0], [.34, .15, .26], .018, C.gold); limb(top, [.34, .15, .26], [.36, -.1, .28], .032, C.gold, .2); }
   if (wear === 'hardhat'){ ball(top, [0, .03, 0], [.38, .25, .38], C.gold, .1); ball(top, [0, .01, .1], [.4, .035, .42], C.gold, .1); limb(top, [0, .24, .22], [0, .24, -.22], .04, C.orange); }
   if (wear === 'crown'){ add('ring', m4.mul(top, m4.move(0, .06, 0)), [.25, .45, .25], C.gold, .25); for (let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; add('cone', m4.mul(top, m4.move(Math.sin(a) * .25, .08, Math.cos(a) * .25)), [.06, .2, .06], C.gold, .25); ball(top, [Math.sin(a) * .25, .3, Math.cos(a) * .25], [.03, .03, .03], i % 2 ? C.red : C.green, .5); } }
+  /* Props */
+  const put = (...at) => m4.mul(root, m4.move(...at));
+  if (prop === 'gift'){ const g = put(0, S[1] - .22, S[2] + .66); add('box', g, [.23, .2, .2], C.red, .1); add('box', g, [.05, .205, .205], C.gold, .2); add('box', g, [.235, .045, .205], C.gold, .2); [-1, 1].forEach(s => add('cone', m4.all(g, m4.move(s * .14, .25, 0), m4.rz(s * Math.PI / 2)), [.08, .15, .05], C.gold, .2)); }
+  if (prop === 'box'){ const card = [.76, .57, .36], dark = [.6, .43, .26]; add('box', put(0, .22, .42), [.62, .22, .025], card); add('box', put(0, .22, -.62), [.62, .22, .025], dark); [-1, 1].forEach(s => { add('box', put(s * .62, .22, -.1), [.025, .22, .52], dark); add('box', m4.mul(put(s * .74, .42, -.1), m4.rz(-s * .5)), [.14, .015, .5], card); }); add('box', put(0, .24, .447), [.1, .06, .004], C.dark); }
+  if (prop === 'yarn'){ const g = m4.all(put(-.36 + Math.sin(p.a1 * 2) * .08, .2, .72), m4.rz(p.a1 * 2)); add('ball', g, [.2, .2, .2], C.pink); [0, .8, 1.6, 2.4].forEach(a => add('ring', m4.all(g, m4.rx(a), m4.rz(a)), [.175, .175, .175], C.red)); }
+  if (prop === 'fish'){ const g = put(.02, .1, .78); add('ball', g, [.2, .085, .09], C.orange); add('cone', m4.all(g, m4.move(.31, 0, 0), m4.rz(Math.PI / 2)), [.09, .15, .04], C.orange); ball(g, [-.13, .03, .075], [.018, .018, .018], C.black); }
   return out;
 }
 
@@ -149,24 +172,26 @@ const pingFeet = .84;   // how far down the picture the floor is
 /* Do something for a while, such as pingDo('sway', 4). Called from the game when good things happen. */
 function pingDo(act, secs = 2.2){ if (!pet.on || pet.held) return; const now = performance.now(); pet.act = act; pet.since = now; pet.until = now + secs * 1000; pet.touched = now; pet.next = pet.until + 5000; }
 const pingDance = secs => pingDo(PING_DANCES[Math.floor(Math.random() * PING_DANCES.length)], secs || 4.5);
-/* The game calls this when something is earned. */
-function pingCheer(badges){ if (!pet.on) return; if (badges.length){ pingDance(5); pingFloat(badges[0].icon); } else pingDo(Math.random() < .5 ? 'jump' : 'happy', 1.6); }
+/* Bigger and sharper while handing over a reward. */
+function pingBig(on){ if (!pingBox) return; pingBox.classList.toggle('big', on); const cv = pingBox.querySelector('canvas'), px = Math.round((on ? 230 : isMobile() ? 140 : 180) * Math.min(devicePixelRatio || 1, 2)); cv.width = cv.height = px; }
 function pingFloat(icon){ if (!pet.on || catPrefersStill()) return; for (let i = 0; i < 4; i++){ const s = document.createElement('span'); s.className = 'pingfloat'; s.textContent = icon; s.style.left = 30 + i * 14 + '%'; s.style.animationDelay = i * .13 + 's'; pingBox.appendChild(s); setTimeout(() => s.remove(), 1900); } }
 function pingSay(text, buttons = [], ms = 4500){
   pingSayEl.innerHTML = ''; const p = document.createElement('p'); p.textContent = text; pingSayEl.appendChild(p);
   if (buttons.length){ const d = document.createElement('div'); d.className = 'btnrow'; d.append(...buttons); pingSayEl.appendChild(d); }
-  pingSayEl.hidden = false; clearTimeout(pet.hush); pet.hush = setTimeout(() => { if (!pingSayEl.contains(document.activeElement)) pingSayEl.hidden = true; }, buttons.length ? 9000 : ms);
+  pingSayEl.hidden = false; pet.hushAt = wait => { clearTimeout(pet.hush); pet.hush = setTimeout(() => { pingSayEl.hidden = true; }, wait); }; pet.hushAt(buttons.length ? 9000 : ms);
 }
 const PING_PURRS = ['Purrr.', 'That’s the spot.', 'Boop!', 'I was just about to do that.', 'Again!', 'You have good hands.', 'Where to next?', 'I like this map. I’m on it.'];
 function pingMenu(){
   const shut = fn => () => { pingSayEl.hidden = true; fn(); };
-  [() => pingDo('happy', 2.4), () => pingDo('spin', 1.6), () => pingDo('jump', .8), () => pingDo('wave', 2)][Math.floor(Math.random() * 4)](); pingFloat('💚');
-  pingSay(PING_PURRS[Math.floor(Math.random() * PING_PURRS.length)], [miniButton('Dance', () => { pingDance(6); pingFloat('🎵'); }), miniButton('Ask me', shut(() => { openQuest(); askPing(); })), miniButton('Closet', shut(() => { openQuest(); showCloset(); })), miniButton('Hide', shut(() => pingShow(false)))]);
+  pingPet(); const gift = giftCard ? null : dailyFind(), again = fn => () => { fn(); pet.hushAt(9000); };
+  pingSay(gift ? `I found you something! ${gift.icon} ${gift.name}. ${gift.say}` : PING_PURRS[Math.floor(Math.random() * PING_PURRS.length)], [...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('🐟 Treat', again(pingTreat)), miniButton('💃 Dance', again(() => { pingDance(5); pingFloat('🎵'); })), miniButton('🐾 More', shut(() => { openQuest(); showPing(); }))]);
 }
 const pingRect = el => { if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? r : null; };
 const pingFree = () => { const small = isMobile(), W = innerWidth, H = innerHeight, bar = small && (pingRect(document.getElementById('credit-badge')) || pingRect(document.getElementById('mobileTabs'))); return small ? { l:46, r:W - 46, t:H * .34, b:(bar ? bar.top : H) - 8 } : { l:Math.min(document.getElementById('panel').getBoundingClientRect().right + 70, W - 200), r:W - 70, t:H * .34, b:H - 46 }; };
 /* Decide where Ping belongs right now, most important place first. */
 function pingWhere(){
+  const slot = giftCard && pingRect(giftCard.querySelector('.giftcat')); if (slot) return { place:'gift', x:slot.left + slot.width / 2, y:slot.bottom - 4 };
+  if (pet.toy) return { place:'toy', x:pet.toy.x, y:pet.toy.y };
   const small = isMobile(), W = innerWidth, H = innerHeight, card = pingRect(questCard), face = card && pingRect(questBody.querySelector('.catface'));
   if (face && face.bottom > card.top + 60 && face.bottom <= card.bottom + 4) return { place:'talk', x:face.left + face.width / 2, y:face.bottom - 2 };
   if (small && document.body.classList.contains('mobile-list-active')){ const bar = pingRect(document.getElementById('mobileTabs')); return { place:'peek', x:W * .8, y:(bar ? bar.top : H) + 40 }; }
@@ -185,10 +210,11 @@ function pingWhere(){
 function pingMove(dx, dy){ pet.spot.x = Math.min(1, Math.max(0, pet.spot.x + dx)); pet.spot.y = Math.min(1, Math.max(0, pet.spot.y + dy)); }
 /* Things to do when nothing is going on. */
 function pingIdle(now){
-  if (now - pet.touched > 60000){ pet.act = 'sleep'; pet.since = pet.act === 'sleep' ? pet.since : now; pet.until = Infinity; return; }
+  if (now - pet.touched > 60000){ pet.act = 'sleep'; pet.since = now; pet.until = Infinity; pingCaptionFor('sleep', true); return; }
   const keep = pet.touched, pickOne = Math.random(); pet.next = now + 5000 + Math.random() * 6000;
-  if (pet.place === 'map' && pickOne < .3) pingMove(Math.random() * .7 - .35, Math.random() * .5 - .25);
-  else { const [a, s] = pickOne < .45 ? ['look', 3.5] : pickOne < .6 ? ['groom', 3] : pickOne < .72 ? ['stretch', 2] : pickOne < .86 ? ['happy', 2] : [PING_DANCES[Math.floor(Math.random() * 3)], 4]; const next = pet.next; pingDo(a, s); pet.next = Math.max(next, pet.until + 4000); }
+  if (pet.place === 'map' && pickOne < .06){ pet.zoom = now + 4200; pingCaptionFor('zoom', true); }
+  else if (pet.place === 'map' && pickOne < .3) pingMove(Math.random() * .7 - .35, Math.random() * .5 - .25);
+  else { const [a, s] = pickFrom([['look', 3.5], ['groom', 3], ['stretch', 2], ['happy', 2], ['loaf', 9], ['yawn', 2], ['scratch', 1.8], ['chase', 2.2], ['pounce', .8], ['bat', 4], ['box', 8], [PING_DANCES[Math.floor(Math.random() * 3)], 4], ...(careTotal() >= 10 ? [['blink', 6]] : []), ...(careTotal() >= 40 ? [['knead', 4], ['belly', 4]] : [])]); const next = pet.next; pingDo(a, s); if (Math.random() < .15) pingCaption(hourThought(new Date().getHours()), 4); else pingCaptionFor(a); pet.next = Math.max(next, pet.until + 4000); }
   pet.touched = keep;
 }
 function pingFrame(now){
@@ -197,15 +223,17 @@ function pingFrame(now){
   if (document.hidden || gap < (still ? 200 : busy ? 14 : pet.act === 'sleep' ? 90 : 30)) return; pet.last = now;
   const dt = Math.min(gap / 1000, .1), to = pet.held ? { place:'held', x:pet.hx, y:pet.hy } : pingWhere(), size = pingBox.offsetWidth;
   if (to.place !== pet.place){ document.body.classList.toggle('ping-talk', false); if (pet.act === 'sleep' && to.place !== 'map') pet.act = ''; pet.place = to.place; }
+  /* Zoomies: a few laps for no reason at all. */
+  if (pet.zoom){ if (now > pet.zoom || to.place !== 'map') pet.zoom = 0; else if (!pet.moving) pet.spot = { x:pet.spot.x > .5 ? .05 : .95, y:Math.random() }; }
   /* Walk or run there. Jump straight there when motion is turned off. */
   const dx = to.x - pet.x, dy = to.y - pet.y, d = Math.hypot(dx, dy), near = pet.moving ? 3 : to.place === 'map' ? 14 : 60;
   if (still || pet.held || d <= near){ pet.x = to.x; pet.y = to.y; pet.moving = false; }
-  else { const step = Math.min(d, Math.max(to.place === 'map' ? 130 : 260, d * 2.4) * dt); pet.x += dx / d * step; pet.y += dy / d * step; pet.moving = true; pet.fast = d > 170 || pet.fast && d > 40; }
+  else { const step = Math.min(d, Math.max(pet.zoom ? 620 : to.place === 'toy' ? 330 : to.place === 'map' ? 130 : 260, d * 2.4) * dt); pet.x += dx / d * step; pet.y += dy / d * step; pet.moving = true; pet.fast = pet.zoom || to.place === 'toy' || d > 170 || pet.fast && d > 40; }
   if (pet.act && now > pet.until) pet.act = '';
   if (pet.act === 'sleep' && pet.moving) pet.act = '';
   const there = !pet.moving; document.body.classList.toggle('ping-talk', there && to.place === 'talk'); document.body.classList.toggle('ping-pin', to.place === 'pin');
   if (to.place === 'talk'){ const words = questBody.querySelector('.catmsg p'); if (words && words.textContent !== pet.text){ pet.text = words.textContent; pet.talkUntil = now + Math.min(4200, 900 + pet.text.length * 22); if (!pet.act || pet.act === 'sleep') pet.act = ''; } }
-  if (!still && there && !pet.act && !pet.held && to.place !== 'talk' && to.place !== 'peek' && now > pet.next) pingIdle(now);
+  if (!still && there && !pet.act && !pet.held && !['talk', 'peek', 'gift', 'toy'].includes(to.place) && now > pet.next) pingIdle(now);
   /* Choose a pose, then ease into it */
   const name = pet.held ? 'held' : pet.moving ? pet.fast ? 'run' : 'walk' : to.place === 'peek' ? 'peek' : pet.act || (to.place === 'talk' && now < pet.talkUntil ? 'talk' : to.place === 'talk' && /!/.test(pet.text) ? 'happy' : 'sit');
   if (name !== pet.name){ if (name === 'walk' || name === 'run' || name === 'held' || !pet.act) pet.since = now; pet.name = name; }
@@ -214,12 +242,12 @@ function pingFrame(now){
   else if (name === 'sit' || name === 'talk' || name === 'peek'){ if (to.look && name === 'sit') want.turn += to.look * .6; if (pet.look && now - pet.look.at < 4000 && to.place !== 'talk'){ want.yaw = Math.max(-1, Math.min(1, (pet.look.x - pet.x) / 260)); want.nod = Math.max(-.45, Math.min(.4, (pet.look.y - (pet.y - size * .4)) / 420)); } }
   if (!still && want.eye === 1 && now % 4300 < 130) want.eye = .05;   // blink
   Object.keys(want).forEach(k => { let v = want[k] - pet.pose[k]; if (k === 'turn') v = ((v + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; pet.pose[k] += v * (k === 'eye' ? 1 : ease); });
-  pingDraw(buildPing(pet.pose, wearing()));
+  pingDraw(buildPing(pet.pose, wearing(), PING_PROPS[name])); pingCapPlace(now, size);
   pingBox.style.transform = `translate(${Math.round(pet.x - size / 2)}px, ${Math.round(pet.y - size * pingFeet)}px)`;
   if (!pingSayEl.hidden){ const w = pingSayEl.offsetWidth, h = pingSayEl.offsetHeight, up = pet.y - size * .62 - h; pingSayEl.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, pet.x - w / 2)))}px, ${Math.round(up > 8 ? up : Math.min(pet.y + 10, innerHeight - h - 70))}px)`; }
 }
 function pingShow(on){ if (on) delete Q.cat.said.no3d; else Q.cat.said.no3d = 1; saveQuest(); if (on) pingStart(); else pingStop(); }
-function pingStop(){ pet.on = false; document.body.classList.remove('ping3d', 'ping-talk', 'ping-pin'); if (pingBox) pingBox.hidden = pingSayEl.hidden = true; }
+function pingStop(){ pet.on = false; document.body.classList.remove('ping3d', 'ping-talk', 'ping-pin'); capEl.hidden = true; if (pingBox) pingBox.hidden = pingSayEl.hidden = true; }
 function pingStart(){
   if (pet.on) return true; if (!pingBox && !pingMake()) return false;
   pet.on = true; pingBox.hidden = false; document.body.classList.add('ping3d'); const w = pingWhere(); pet.x = w.x; pet.y = w.y; pet.last = 0; pet.touched = performance.now(); pet.next = pet.touched + 5000; requestAnimationFrame(pingFrame); return true;
@@ -233,8 +261,8 @@ function pingMake(){
   /* Tap to play, or pick Ping up and carry. */
   let from = null, moved = false;
   pingHit.onpointerdown = e => { from = [e.clientX, e.clientY]; moved = false; pingHit.setPointerCapture(e.pointerId); };
-  pingHit.onpointermove = e => { if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 9){ moved = true; pet.held = true; pet.act = ''; pingSayEl.hidden = true; } if (moved){ pet.hx = e.clientX; pet.hy = e.clientY + pingBox.offsetWidth * .5; pet.touched = performance.now(); } };
-  const drop = () => { from = null; if (!pet.held) return; pet.held = false; const f = pingFree(); pet.spot = { x:Math.min(1, Math.max(0, (pet.x - f.l) / (f.r - f.l))), y:Math.min(1, Math.max(0, (pet.y - f.t) / (f.b - f.t))) }; pingDo('jump', .75); };
+  pingHit.onpointermove = e => { if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 9){ moved = true; pet.held = true; pet.act = ''; pingSayEl.hidden = true; pingCaptionFor('held', true); } if (moved){ pet.hx = e.clientX; pet.hy = e.clientY + pingBox.offsetWidth * .5; pet.touched = performance.now(); } };
+  const drop = () => { from = null; if (!pet.held) return; pet.held = false; const f = pingFree(); pet.spot = { x:Math.min(1, Math.max(0, (pet.x - f.l) / (f.r - f.l))), y:Math.min(1, Math.max(0, (pet.y - f.t) / (f.b - f.t))) }; pingDo('jump', .75); pingCaptionFor('jump', true); };
   pingHit.onpointerup = drop; pingHit.onpointercancel = drop;
   pingHit.onclick = () => { if (moved){ moved = false; return; } const face = pet.place === 'talk' && questBody.querySelector('.catface'); if (face) face.click(); else pingMenu(); };
   return true;
@@ -250,13 +278,13 @@ function pingListen(){
   map.on('move', () => { const c = map.getCenter(); if (map.getZoom() !== zoom){ center = c; return; } const a = map.latLngToContainerPoint(center), b = map.latLngToContainerPoint(c); const cap = v => Math.max(-.4, Math.min(.4, v)); pingMove(cap((b.x - a.x) / innerWidth * .9), cap((b.y - a.y) / innerHeight * .6)); center = c; });
   map.on('zoomend', () => { const z = map.getZoom(); if (pet.on && !pet.moving && pet.place !== 'talk' && z !== zoom) z > zoom ? pingDo('jump', .75) : pingDo('wow', 1.1); zoom = z; });
   map.on('moveend', () => { center = map.getCenter(); setTimeout(pingTour, 500); });
-  map.on('popupopen', () => { if (pet.place !== 'talk') setTimeout(() => pingDo('wave', 1.8), 700); });
+  map.on('popupopen', e => { const r = e.popup._data || e.popup._source && e.popup._source._data, say = r && PLACE_THOUGHTS[r.category]; pingSayEl.hidden = true; if (pet.place !== 'talk') setTimeout(() => { pingDo('wave', 1.8); if (say) pingCaption(pickFrom(say, cap.last), 4.5); }, 700); });
   /* A wrong answer gets a sorry face. */
-  new MutationObserver(list => { if (list.some(m => m.target.classList && m.target.classList.contains('fieldmsg'))) pingDo('oops', 1.6); }).observe(questBody, { subtree:true, attributes:true, attributeFilter:['class'] });
+  new MutationObserver(list => { if (list.some(m => m.target.classList && m.target.classList.contains('fieldmsg'))) { pingDo('oops', 1.6); pingCaptionFor('oops', true); } }).observe(questBody, { subtree:true, attributes:true, attributeFilter:['class'] });
 }
 /* Name the state the map is showing, now and then. */
 function pingTour(){
-  const now = performance.now(); if (!pet.on || Q.cat.quiet || pet.place !== 'map' || map.getZoom() < 6 || now - pet.saidAt < 20000 || !pingSayEl.hidden) return;
+  const now = performance.now(); if (!pet.on || Q.cat.quiet || pet.place !== 'map' || document.querySelector('.leaflet-popup') || map.getZoom() < 6 || now - pet.saidAt < 20000 || !pingSayEl.hidden) return;
   const c = map.getCenter(); let best = null, d = 60; RESOURCES.forEach(r => { if (Math.abs(r.lat - c.lat) < 1){ const m = milesTo(c, r); if (m < d){ d = m; best = r; } } });
   if (!best || best.st === pet.said) return; pet.said = best.st; pet.saidAt = now;
   const here = RESOURCES.filter(r => r.st === best.st), hunt = LANDMARKS.filter(l => l.city.endsWith(best.st) && !Q.field.stamps['lm:' + l.id]).length;

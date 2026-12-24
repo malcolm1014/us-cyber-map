@@ -16,6 +16,9 @@ const TRIPS = [
   { id:'queens', icon:'🌐', name:'The whole world in a day', line:'A steel planet, real rockets and a subway station that never moves.', stops:['unisphere', 'nysci', 'movingimage', 'transit'] },
   { id:'ocean', icon:'🐛', name:'Battleships and bugs', line:'A big ship, a bigger bug and some very old computers.', stops:['cove', 'bluebug', 'rwpark', 'ricm'] },
   { id:'bigsky', icon:'🐄', name:'Big things, big sky', line:'The Dakotas think large.', stops:['sue', 'dignity', 'walldrug', 'sdair'] },
+  { id:'delta', icon:'🐸', name:'Frogs and blues', line:'Up the Mississippi Delta, from Kermit’s creek to Memphis.', stops:['kermit', 'bbking', 'civilrights', 'sun'] },
+  { id:'bayplay', icon:'🕹️', name:'Free play by the bay', line:'Pinball, old arcade machines and video games you can touch.', stops:['mecanique', 'made', 'pacpinball', 'hornet'] },
+  { id:'wisconsin', icon:'🧀', name:'Wisconsin did what?', line:'A giant telescope, mustard, a scrap metal spaceship and a very strange house.', stops:['yerkes', 'mustard', 'forevertron', 'rock'] },
   { id:'northwest', icon:'🌲', name:'Goonies to sparks', line:'Up the Northwest, from a movie jail to a troll.', stops:['goonies', 'kontrol', 'omsi', 'connections', 'troll', 'spark'] },
 ];
 const tripStops = t => t.stops.map(id => LANDMARKS.find(l => l.id === id)), tripFound = t => t.stops.filter(id => Q.field.stamps['lm:' + id]).length;
