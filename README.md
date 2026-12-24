@@ -49,6 +49,7 @@ statewide anchors are repeated here).
 | `legends.js` | Guess-who cards about real pioneers. Facts need a source; recheck living people once a year |
 | `daily.js` | A puzzle a day, made from the date |
 | `conday.js` | The 3 by 3 card that opens when you check in at a con |
+| `backup.js` | Backup codes. New kinds of saved progress must be added to `cleanSave` and `mergeSaves`, or they won't be backed up; run `node scripts/check-backup.js` |
 | `data.js` | **The only file you edit** to add/remove/fix resources |
 | `regions.js` | Generated region borders (5 US super-regions from state polygons) |
 | `scripts/make-regions.js` | Regenerates `regions.js` from a `us-states.json` GeoJSON |

@@ -385,7 +385,7 @@ function renderLogbook(){
     if (!wipe.dataset.sure){ wipe.dataset.sure = '1'; wipe.textContent = 'Tap again to erase everything'; setTimeout(() => { delete wipe.dataset.sure; wipe.textContent = 'Reset progress'; }, 4000); return; }
     Object.assign(Q, { found:{}, been:{}, wins:{}, run:null, cat:{ learned:{}, said:{}, quiet:false }, field:cleanField() }); wipePhotos(); saveQuest(); closeQuest();
   });
-  foot.appendChild(wipe); el.appendChild(foot);
+  foot.append(miniButton('Back up', () => { openQuest(); showBackup(); }), wipe); el.appendChild(foot);
 }
 document.getElementById('questClose').onclick = closeQuest;
 document.getElementById('tabPlay').onclick = openQuest;

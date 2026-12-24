@@ -44,7 +44,7 @@ const seeded = text => { let s = seedOf(text); return () => { s = (s + 0x6D2B79F
 const shuffled = (list, rnd) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const legendChoices = l => { const rnd = seeded('legend ' + l.id); return shuffled([l, ...shuffled(LEGENDS.filter(x => x !== l && x.group === l.group), rnd).slice(0, 3)], rnd); };
 FIELD_BADGES.push(
-  { icon:'🧑‍🏫', name:'Good company', how:'Meet 8 legends', ok:() => legendsMet() >= 8 },
+  { icon:'🧑‍🏫', name:'Legend keeper', how:'Meet 8 legends', ok:() => legendsMet() >= 8 },
   { icon:'🏛️', name:'Hall of fame', how:'Meet every legend', ok:() => legendsMet() === LEGENDS.length });
 
 /* ---- Page half ---- */

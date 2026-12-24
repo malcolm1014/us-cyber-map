@@ -220,6 +220,7 @@ function openField(){
   fieldHead('Show it off');
   opt('🔋', 'My electronic badge', 'Light it up, then show it off.', showBadge);
   opt('🏆', 'Scoreboard', `${pts} points. Compare with friends.`, showBoard);
+  opt('💾', 'Back up or move', 'Get a code, so a new phone doesn’t mean starting over.', showBackup);
   row(miniButton('Badges and log', showLogbook), miniButton('Back to quests', pickQuest));
   catOnce('field');
 }
