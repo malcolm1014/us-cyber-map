@@ -822,6 +822,17 @@
   .catlesson span:last-child{ flex:none; font-size:.74rem; color:var(--gold); } .catlesson.got span:last-child{ color:var(--accent); }
   .catlesson:hover{ border-color:var(--accent); } .catlesson:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
   @media (prefers-reduced-motion:reduce){ .cat-eyes, .talk .cat-mouth{ animation:none; } }
+  /* Real-world game */
+  .catlesson{ text-align:left; } .catlesson:disabled{ opacity:.55; cursor:default; }
+  .qstate input, .qstate textarea, .cardtext{ display:block; box-sizing:border-box; width:100%; margin-top:6px; padding:10px; font:500 16px var(--sans); color:var(--text); background:#141B27; border:1px solid var(--line); border-radius:9px; }
+  .qstate textarea, .cardtext{ min-height:76px; resize:vertical; } .cardtext[hidden]{ display:none; }
+  .qstate input:focus-visible, .qstate textarea:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  #questCard .fieldmsg{ color:var(--gold); } #questCard .fieldlog{ color:var(--text); padding-bottom:8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .cipher{ padding:14px; font:600 .95rem/1.6 var(--mono); color:var(--accent); background:#141B27; border:1px solid var(--line); border-radius:9px; overflow-wrap:anywhere; }
+  .stampshot{ display:block; max-width:100%; max-height:240px; margin:8px 0 12px; border-radius:9px; }
+  .lmpin{ width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:#070B12; color:var(--gold); border:2px solid var(--gold); font:700 15px var(--sans); cursor:pointer; } .lmpin.got{ background:var(--gold); color:#070B12; }
+  .board{ width:100%; border-collapse:collapse; font-size:.78rem; margin-bottom:10px; font-variant-numeric:tabular-nums; } .board th{ font-weight:600; color:var(--muted); }
+  .board th, .board td{ padding:8px 4px; text-align:left; border-bottom:1px solid var(--line); overflow-wrap:anywhere; } .board th:nth-child(n+3), .board td:nth-child(n+3){ text-align:right; } .board .me td{ color:var(--accent); font-weight:700; }
   body.quest-on .cluster, body.quest-on .pin{ opacity:.55; }
   @media (min-width:761px){ body.quest-on #credit-badge{ top:auto; bottom:28px; right:auto; left:404px; } }
   body.quest-on #nearCard, body.quest-on #locBanner.visible{ display:none; }
@@ -864,7 +875,7 @@
 
   <div class="pad hairline" id="questHome">
     <div class="label">Quest log <span class="soft">— discover places like a game</span></div>
-    <p class="hint">Pick a quest, then choose between doors. Every door hides a real place on this map. Ping the cat comes along and explains how the hacker community works. Progress is saved only in this browser.</p>
+    <p class="hint">Pick a quest, then choose between doors. Every door hides a real place on this map. Ping the cat comes along and explains how the hacker community works. Then take it outside: check in at real landmarks, cons and schools for points and badges. Progress is saved only in this browser.</p>
     <div id="questLog"></div>
   </div>
 
@@ -2880,6 +2891,7 @@ installBtn.onclick = async () => {
 window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferredInstallPrompt = null; });
 </script>
 <script src="cat.js"></script>
+<script src="field.js"></script>
 <script src="quest.js"></script>
 </body>
 </html>

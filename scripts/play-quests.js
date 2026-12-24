@@ -6,13 +6,13 @@ const grab=n=>{let i=main.search(new RegExp('^(async )?function '+n+'\\(','m'));
 const block=(a,b)=>main.slice(main.indexOf(a),main.indexOf(b,main.indexOf(a)));
 let seed=1;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
 const M=Object.create(Math);for(const k of Object.getOwnPropertyNames(Math))M[k]=Math[k];M.random=rnd;
-const q=fs.readFileSync(dir+'/quest.js','utf8');const cat=fs.readFileSync(dir+'/cat.js','utf8');
+const q=fs.readFileSync(dir+'/quest.js','utf8');const cat=fs.readFileSync(dir+'/cat.js','utf8');const field=fs.readFileSync(dir+'/field.js','utf8');
 const src=fs.readFileSync(dir+'/data.js','utf8')+'\n'+['ymd','parseISO'].map(n=>{try{return grab(n)}catch{const m=main.match(new RegExp('^const '+n+'\\b.*$','m'));return m?m[0]:''}}).join('\n')
 +'\nconst TODAY=new Date();const TODAY_YMD=ymd(TODAY);function getCSS(){return "#000"}const STATES={};const localStorage={getItem(){return null},setItem(){}};\n'
 +(main.match(/^const MONTHS[^;]*;/m)||[''])[0]+'\n'+['conEndYMD','isPast','isOngoing','milesTo','isVague','resourceId','sameTrip','fmtMiles','fmtDates'].map(grab).join('\n')
 +'\n'+block('const CATEGORIES','};')+'};\n'+block('const TOPICS','};')+'};\n'+block('const CERTS','\n};')+'\n};\n'
 +block('const byName = new Map','const plural')+'const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");\nconst trailOf = r => TRAILS.find(x => x.rows.includes(r));const networkOf = r => NETWORKS.find(c => c.groups.includes(r) || c.heads.includes(r));\n'
-+q.slice(0,q.indexOf('/* ---- Map layer'))+'\n'+q.slice(q.indexOf('const stateName'),q.indexOf('function pickPlace'))
++field.slice(0,field.indexOf('/* ---- Page half'))+'\n'+q.slice(0,q.indexOf('/* ---- Map layer'))+'\n'+q.slice(q.indexOf('const stateName'),q.indexOf('function pickPlace'))
 +'\n'+cat.slice(0,cat.indexOf('/* ---- Page half'))
 +`;globalThis.G={CAT_LESSONS,CAT_TALK,CAT_MAX,localLines,doorLines,lessonsLearned,RESOURCES,QUESTS,STYLES,BADGES,Q,doorsFor,clueFor:typeof clueFor==='undefined'?null:clueFor,stateStart,startStates,stateName,resourceId,byId,foundRows,styleScore,milesTo,CATEGORIES,linkedPlaces,looksInactive,isPast}`;
 const c={Math:M,console};vm.runInNewContext(src,c);const G=c.G;
