@@ -50,6 +50,7 @@ statewide anchors are repeated here).
 | `daily.js` | A puzzle a day, made from the date |
 | `conday.js` | The 3 by 3 card that opens when you check in at a con |
 | `backup.js` | Backup codes. New kinds of saved progress must be added to `cleanSave` and `mergeSaves`, or they won't be backed up; run `node scripts/check-backup.js` |
+| `greet.js` | Ping's tour on the first visit and hello after that. Update the tour when the map or game changes |
 | `data.js` | **The only file you edit** to add/remove/fix resources |
 | `regions.js` | Generated region borders (5 US super-regions from state polygons) |
 | `scripts/make-regions.js` | Regenerates `regions.js` from a `us-states.json` GeoJSON |

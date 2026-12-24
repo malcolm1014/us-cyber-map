@@ -212,13 +212,13 @@ function openQuest(){
   if (activeLink) clearLink();
   map.closePopup(); hideLocBanner();
   if (isMobile()) setMobileView('map');
-  questOn = true; questCard.hidden = false;
+  questOn = true; questCard.hidden = false; document.body.classList.remove('greeting');
   document.body.classList.add('quest-on');
   if (Q.run && Q.run.from) showStep(); else pickQuest();
 }
 function closeQuest(){
   questOn = false; questCard.hidden = true; questLayer.clearLayers();
-  document.body.classList.remove('quest-on'); renderLogbook();
+  document.body.classList.remove('quest-on', 'greeting'); renderLogbook();
 }
 function pickQuest(){
   questLayer.clearLayers();

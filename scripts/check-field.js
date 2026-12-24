@@ -74,7 +74,14 @@ G.settleMissions(); G.settleMissions(); ok('all three missions finish once', Obj
 G.setToday('2027-08-10'); G.settleMissions(); ok('old progress does not count next week', Object.keys(F.missions).length === 3);
 G.FIELD_BADGES.filter(b => /Mission ready|Perfect week/.test(b.name)).forEach(b => ok('badge can be earned: ' + b.name, b.ok())); G.Q.found = {}; G.Q.cat.learned = {}; F.people = []; F.solved = {}; F.missions = {}; delete F.stamps[G.resourceId(grp)]; G.setToday('2026-12-24');
 let lonely = 0; G.LANDMARKS.forEach(l => { const near = G.nearbyFor(l), all = [...near.con, ...near.group, ...near.school]; if (!all.length) lonely++; ok(l.id + ' nearby list', near.landmark && all.length <= 6); });
-const talk = cut(cat, 'const CAT_TALK =', '\n};'); vm.runInNewContext(talk + 'globalThis.T = CAT_TALK;', c); Object.entries(c.T).forEach(([k, v]) => ok('Ping talk ' + k, v.every(x => x.t && x.t.length <= 210)));
+const talk = cut(cat, 'const CAT_TALK =', '\n};'); vm.runInNewContext(talk + 'globalThis.T = CAT_TALK;', c); 
+{ const g = read('greet.js'), Q2 = { run:null, cat:{ said:{}, quiet:false }, field:{ daily:{} } }, x = vm.createContext({ URLSearchParams, RESOURCES:G.RESOURCES, Q:Q2, CAT_MAX:210, TODAY_YMD:'2026-12-24', streak:0, isVague:G.isVague, looksInactive:() => false, fmtDates:() => 'Jan 30–Feb 2, 2027', plural:(k, one) => k + ' ' + one + (k === 1 ? '' : 's') });
+  vm.runInContext('const dailyStreak = () => streak;\n' + g.slice(0, g.indexOf('/* ---- Page half')) + '\nglobalThis.H = { tourLines, helloLines, nextCon, greetable };', x); const H = x.H, fine = v => v.length && v.every(l => l.t && l.t.length <= 210 && !/undefined|null|NaN/.test(l.t));
+  ok('tour messages fit', fine(H.tourLines(true)) && fine(H.tourLines(false))); ok('next con is in the future', H.nextCon().next > '2026-12-24');
+  for (const s of [0, 1, 9]) for (const d of [{}, { '2026-12-24':1 }]) for (const run of [null, { from:1, stops:['a'] }]){ x.streak = s || (d['2026-12-24'] ? 1 : 0); Q2.field.daily = d; Q2.run = run; ok('hello fits ' + s, fine(H.helloLines())); }
+  ok('greets on a plain or filtered link', H.greetable('') && H.greetable('?r=2&q=radio')); ok('leaves shared places alone', ['?pin=a', '?trail=vegas', '?net=dc', '?play'].every(s => !H.greetable(s)));
+  Q2.cat.said.nohello = 1; const off = !H.greetable(''); Q2.cat.said = {}; Q2.cat.quiet = true; ok('respects quiet', off && !H.greetable('')); }
+Object.entries(c.T).forEach(([k, v]) => ok('Ping talk ' + k, v.every(x => x.t && x.t.length <= 210)));
 G.LANDMARKS.forEach(l => { F.stamps['lm:' + l.id] = { on:'x' }; }); const sets = Object.keys(G.LANDMARK_SETS).length; ok('landmarks 100 each, collections 250 each', G.points() === 100 * G.LANDMARKS.length + 250 * sets + 150 * G.TRIPS.length && G.tripsDone() === G.TRIPS.length && G.setsDone().length === sets);
 F.stamps['lm:phoebe'].photo = 1; ok('photo adds 50', G.fieldPoints().places === 100 * G.LANDMARKS.length + 50);
 F.stamps['lm:gone'] = { on:'x', photo:1 }; F.stamps['no|such|place'] = { on:'x' }; ok('unknown places score nothing', G.fieldPoints().places === 100 * G.LANDMARKS.length + 50);
