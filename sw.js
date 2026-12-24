@@ -1,7 +1,7 @@
 /* Service worker for offline support — bump CACHE_VERSION on any deploy that
    changes cached files (data.js updates especially) so the activate handler
    purges the old cache instead of stranding visitors on stale data. */
-const CACHE_VERSION = 'uscm-v3';
+const CACHE_VERSION = 'uscm-v4';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const TILE_CACHE = `${CACHE_VERSION}-tiles`;
 
@@ -10,6 +10,7 @@ const SHELL_FILES = [
   './index.html',
   './regions.js',
   './data.js',
+  './cat.js',
   './quest.js',
   './version.json',
   './manifest.json',
@@ -59,7 +60,7 @@ function isTileRequest(url){
 function isShellRequest(url){
   if (url.origin !== self.location.origin) return false;
   const last = url.pathname.split('/').pop();
-  return ['', 'index.html', 'data.js', 'quest.js', 'regions.js', 'manifest.json', 'version.json'].includes(last);
+  return ['', 'index.html', 'data.js', 'cat.js', 'quest.js', 'regions.js', 'manifest.json', 'version.json'].includes(last);
 }
 
 /* Returns the versioned-file key ('./data.js' or './regions.js') if this

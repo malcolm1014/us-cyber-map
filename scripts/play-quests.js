@@ -6,23 +6,24 @@ const grab=n=>{let i=main.search(new RegExp('^(async )?function '+n+'\\(','m'));
 const block=(a,b)=>main.slice(main.indexOf(a),main.indexOf(b,main.indexOf(a)));
 let seed=1;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
 const M=Object.create(Math);for(const k of Object.getOwnPropertyNames(Math))M[k]=Math[k];M.random=rnd;
-const q=fs.readFileSync(dir+'/quest.js','utf8');
+const q=fs.readFileSync(dir+'/quest.js','utf8');const cat=fs.readFileSync(dir+'/cat.js','utf8');
 const src=fs.readFileSync(dir+'/data.js','utf8')+'\n'+['ymd','parseISO'].map(n=>{try{return grab(n)}catch{const m=main.match(new RegExp('^const '+n+'\\b.*$','m'));return m?m[0]:''}}).join('\n')
 +'\nconst TODAY=new Date();const TODAY_YMD=ymd(TODAY);function getCSS(){return "#000"}const STATES={};const localStorage={getItem(){return null},setItem(){}};\n'
-+(main.match(/^const MONTHS[^;]*;/m)||[''])[0]+'\n'+['conEndYMD','isPast','isOngoing','milesTo','isVague','resourceId','sameTrip','fmtMiles'].map(grab).join('\n')
++(main.match(/^const MONTHS[^;]*;/m)||[''])[0]+'\n'+['conEndYMD','isPast','isOngoing','milesTo','isVague','resourceId','sameTrip','fmtMiles','fmtDates'].map(grab).join('\n')
 +'\n'+block('const CATEGORIES','};')+'};\n'+block('const TOPICS','};')+'};\n'+block('const CERTS','\n};')+'\n};\n'
 +block('const byName = new Map','const plural')+'const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");\nconst trailOf = r => TRAILS.find(x => x.rows.includes(r));const networkOf = r => NETWORKS.find(c => c.groups.includes(r) || c.heads.includes(r));\n'
 +q.slice(0,q.indexOf('/* ---- Map layer'))+'\n'+q.slice(q.indexOf('const stateName'),q.indexOf('function pickPlace'))
-+`;globalThis.G={RESOURCES,QUESTS,STYLES,BADGES,Q,doorsFor,clueFor:typeof clueFor==='undefined'?null:clueFor,stateStart,startStates,stateName,resourceId,byId,foundRows,styleScore,milesTo,CATEGORIES,linkedPlaces,looksInactive,isPast}`;
++'\n'+cat.slice(0,cat.indexOf('/* ---- Page half'))
++`;globalThis.G={CAT_LESSONS,CAT_TALK,CAT_MAX,localLines,doorLines,lessonsLearned,RESOURCES,QUESTS,STYLES,BADGES,Q,doorsFor,clueFor:typeof clueFor==='undefined'?null:clueFor,stateStart,startStates,stateName,resourceId,byId,foundRows,styleScore,milesTo,CATEGORIES,linkedPlaces,looksInactive,isPast}`;
 const c={Math:M,console};vm.runInNewContext(src,c);const G=c.G;
-const st=G.startStates(),games=[];
+const st=G.startStates(),games=[],said=[];
 for(let g=0;g<100;g++){seed=g*7919+17;
  const quest=G.QUESTS[g%G.QUESTS.length],style=G.STYLES[Math.floor(g/G.QUESTS.length)%G.STYLES.length],k=st[(g*11)%st.length];
- G.Q.found={};const run={quest:quest.key,style:style.key,from:G.stateStart(k),stops:[]};const steps=[];const n=quest.steps?quest.steps.length:10;
+ G.Q.found={};G.Q.cat={learned:{},said:{},quiet:false};said.push(...G.localLines(G.stateStart(k)).map(l=>({g,...l})));const run={quest:quest.key,style:style.key,from:G.stateStart(k),stops:[]};const steps=[];const n=quest.steps?quest.steps.length:10;
  for(let i=0;i<n;i++){const t=Date.now(),d=G.doorsFor(run),here=run.stops.length?G.byId.get(run.stops[i-1]):run.from;if(!d.length){steps.push({dead:true});break}
   const pol=(g+Math.floor(g/G.QUESTS.length))%4,pick=pol===0?0:pol===1?Math.min(1,d.length-1):pol===2?d.length-1:Math.floor(rnd()*d.length);
   steps.push({ms:Date.now()-t,pick,doors:d.map(o=>({kind:o.kind,name:o.r.name,cat:o.r.category,city:o.r.city,st:o.r.st,d:Math.round(o.d),clue:o.clue||G.clueFor(o.r,style),next:o.r.next,score:G.styleScore(o.r,style),notes:(o.r.notes||'').length,when:o.r.when||''}))});
-  const r=d[pick].r;run.stops.push(G.resourceId(r));G.Q.found[G.resourceId(r)]='x'}
+  const r=d[pick].r;const cl=G.doorLines(r,!run.stops.some(x=>G.byId.get(x).st===r.st));said.push(...cl.map(l=>({g,r:r.name,cat:r.category,...l})));cl.forEach(l=>{if(l.lesson)G.Q.cat.learned[l.lesson]='x'});run.stops.push(G.resourceId(r));G.Q.found[G.resourceId(r)]='x'}
  games.push({g,quest:quest.key,style:style.key,start:k,steps})}
 fs.writeFileSync(process.argv[3],JSON.stringify(games));
 const D=games.flatMap(g=>g.steps.flatMap(s=>s.doors||[])),S=games.flatMap(g=>g.steps),P=games.flatMap(g=>g.steps.filter(s=>s.doors).map(s=>s.doors[s.pick]));
@@ -40,3 +41,7 @@ console.log('style score 0 on wild',pct(D.filter(x=>x.kind==='Wild card'&&!x.sco
 console.log('finale',cnt(games.filter(g=>g.quest==='con').map(g=>g.steps.at(-1)).flatMap(s=>s.doors||[]),x=>x.name).slice(0,20));
 const ss=games.filter(g=>g.quest==='season');console.log('season games',ss.length,'out of date order',ss.filter(g=>{const p=g.steps.map(s=>s.doors[s.pick].next);return p.some((x,i)=>i&&x<=p[i-1])}).length,'sample',ss.slice(0,3).map(g=>g.steps.map(s=>s.doors[s.pick].next+' '+s.doors[s.pick].name).join(' > ')));
 console.log('cats in open',cnt(games.filter(g=>g.quest==='open').flatMap(g=>g.steps).flatMap(s=>s.doors||[]),x=>x.cat));
+const lines=[...said,...Object.values(G.CAT_TALK).flat(),...G.CAT_LESSONS.flatMap(l=>l.say.map(t=>({t})))],bad=lines.filter(l=>!l.t||l.t.length>G.CAT_MAX||/undefined|null|NaN|\[object/.test(l.t));
+const taught=said.filter(l=>l.lesson),perGame=games.map(x=>taught.filter(l=>l.g===x.g).length);
+console.log('Ping: messages',said.length,'| bad',bad.length,'| lessons never reached',G.CAT_LESSONS.filter(l=>!taught.some(t=>t.lesson===l.id)).map(l=>l.id),'| lessons per game min',Math.min(...perGame),'avg',(perGame.reduce((a,b)=>a+b,0)/games.length).toFixed(1),'| quiet starts',said.filter(l=>/quiet around/.test(l.t)).length,'| cut short',said.filter(l=>/…$/.test(l.t)).length);
+if(bad.length){console.log(bad.slice(0,8));process.exitCode=1}

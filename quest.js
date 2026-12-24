@@ -38,8 +38,8 @@ const STYLES = [
 const QUEST_KEY = 'uscm_quest';
 const byId = new Map(RESOURCES.map(r => [resourceId(r), r]));
 const Q = (() => {
-  const blank = { found:{}, been:{}, wins:{}, run:null };
-  try { return { ...blank, ...JSON.parse(localStorage.getItem(QUEST_KEY) || '{}') }; } catch(e){ return blank; }
+  const blank = { found:{}, been:{}, wins:{}, run:null }, cat = c => ({ learned:{}, said:{}, quiet:false, ...c });
+  try { const old = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}'); return { ...blank, ...old, cat:cat(old.cat) }; } catch(e){ return { ...blank, cat:cat() }; }
 })();
 function saveQuest(){ try { localStorage.setItem(QUEST_KEY, JSON.stringify(Q)); } catch(e){ /* private mode — progress lasts for this visit only */ } }
 const foundRows = () => Object.keys(Q.found).map(id => byId.get(id)).filter(Boolean);
@@ -56,9 +56,14 @@ const BADGES = [
   { icon:'🔗', name:'Connected', how:'Discover every stop in a set of connected events', ok:f => TRAILS.some(x => x.rows.every(r => f.includes(r))) },
   { icon:'🏁', name:'Quest complete', how:'Finish a quest', ok:() => Object.keys(Q.wins).length >= 1 },
   { icon:'🗓️', name:'Season pass', how:'Finish the Con season quest', ok:() => !!Q.wins.season },
+  { icon:'🐾', name:'Friend of Ping', how:'Learn 8 lessons from Ping', ok:() => lessonsLearned().length >= 8 },
+  { icon:'🤝', name:'Good company', how:'Learn every con manners lesson', ok:() => CAT_LESSONS.every(l => l.set !== 'manners' || Q.cat.learned[l.id]) },
   { icon:'🥾', name:'Boots on the ground', how:'Visit a place in real life', ok:() => beenRows().length >= 1 },
 ];
-const points = () => foundRows().length * 10 + beenRows().length * 50 + Object.keys(Q.wins).length * 100;
+const LESSON_POINTS = 5;
+const points = () => lessonsLearned().length * LESSON_POINTS + foundRows().length * 10 + beenRows().length * 50 + Object.keys(Q.wins).length * 100;
+
+const scoreLine = () => `${points()} pts · ${foundRows().length} found`;
 
 /* ---- Choosing what is behind each door ---- */
 const isBig = r => !!trailOf(r) || NETWORKS.some(n => n.heads.includes(r));
@@ -173,6 +178,8 @@ function drawQuest(run, doors){
   L.marker(start, { icon:icon('stopnum qstart', '⚑'), alt:'Start', title:'Start' }).addTo(questLayer);
   stops.forEach((r, i) => L.marker([r.lat, r.lng], { icon:icon('stopnum', i + 1), zIndexOffset:900, alt:`Stop ${i + 1}: ${r.name}`, title:r.name }).on('click', () => openResource(r)).addTo(questLayer));
   const here = path[path.length - 1];
+  /* Ping sits just above wherever the player is standing. */
+  L.marker(here, { icon:L.divIcon({ className:'', iconSize:[38, 38], iconAnchor:[19, 50], html:`<div class="catpin">${catSvg()}</div>` }), zIndexOffset:1500, alt:'Ask Ping the cat', title:'Ask Ping' }).on('click', askPing).addTo(questLayer);
   doors.forEach((o, i) => {
     L.polyline([here, [o.r.lat, o.r.lng]], { color:getCSS('--accent'), weight:2, dashArray:'3 8', opacity:.8, interactive:false }).addTo(questLayer);
     L.marker([o.r.lat, o.r.lng], { icon:icon('qdoor', '?'), zIndexOffset:1200, alt:`Door ${i + 1}`, title:`Door ${i + 1}` }).on('click', () => openDoor(o)).addTo(questLayer);
@@ -191,9 +198,9 @@ function qButton(cls, html, fn){
   const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.onclick = fn; return b;
 }
 function screen(title, intro){
-  questBody.innerHTML = '';
+  questBody.innerHTML = ''; questBody.classList.remove('cat-hold');
   document.getElementById('questTitle').textContent = title;
-  document.getElementById('questScore').textContent = `${points()} pts · ${foundRows().length} found`;
+  document.getElementById('questScore').textContent = scoreLine();
   if (intro){ const p = document.createElement('p'); p.textContent = intro; questBody.appendChild(p); }
   questCard.scrollTop = 0;
   document.getElementById('questTitle').focus({ preventScroll:true });
@@ -215,6 +222,8 @@ function pickQuest(){
   questLayer.clearLayers();
   screen('Choose your quest', 'Every place you find is real. Names stay hidden until you open the door.');
   QUESTS.forEach(x => questBody.appendChild(qButton('qopt', `<span class="qi" aria-hidden="true">${x.icon}</span><span><b>${esc(x.name)}</b><span>${esc(x.line)}</span></span>`, () => pickStyle(x.key))));
+  row(miniButton('🐾 Ask Ping', askPing));
+  catOnce('welcome', { hold:true });
 }
 function pickStyle(quest, from){
   screen('Pick your style', 'This shapes which doors you are shown.');
@@ -222,6 +231,7 @@ function pickStyle(quest, from){
   STYLES.forEach(x => g.appendChild(qButton('qopt', `<span class="qi" aria-hidden="true">${x.icon}</span><span><b>${esc(x.name)}</b><span>${esc(x.line)}</span></span>`, () => from ? startRun(quest, x.key, from) : pickPlace(quest, x.key))));
   questBody.appendChild(g);
   row(miniButton('Back', pickQuest));
+  catOnce('style');
 }
 const stateName = k => STATES[k] ? STATES[k].name : ({ AK:'Alaska', HI:'Hawaii', PR:'Puerto Rico', DC:'Washington, DC', GU:'Guam', VI:'U.S. Virgin Islands' })[k] || k;
 const startStates = () => [...new Set(RESOURCES.map(r => r.st))].filter(Boolean).sort((a, b) => stateName(a).localeCompare(stateName(b)));
@@ -255,6 +265,7 @@ function pickPlace(quest, style){
   sel.onchange = () => { if (!sel.value) return; go(stateStart(sel.value)); };
   label.appendChild(sel); questBody.appendChild(label);
   row(miniButton('Back', () => pickStyle(quest)));
+  catOnce('place');
 }
 function startRun(quest, style, from){
   /* About half a mile is close enough; don't keep an exact position. */
@@ -282,18 +293,25 @@ function showStep(){
   }
   const from = run.stops.length ? byId.get(run.stops[run.stops.length - 1]) : run.from;
   questDoors.forEach(o => questBody.appendChild(qButton('qopt door', `<span class="qi" style="--cc:${CATEGORIES[o.r.category].color}" aria-hidden="true">?</span><span><b>${esc(o.kind)}</b><span>${esc(CATEGORIES[o.r.category].label)} · ${fmtMiles(o.d)}${o.d >= 1 ? ' ' + heading(from, o.r) : ''}</span><span>Clue: ${esc(o.clue)}</span></span>`, () => openDoor(o))));
-  row(miniButton('Show other doors', () => { run.doors = null; showStep(); }), miniButton('Logbook', showLogbook), miniButton('New quest', () => { Q.run = null; saveQuest(); pickQuest(); }));
+  row(miniButton('Show other doors', () => { run.doors = null; showStep(); }), miniButton('🐾 Ask Ping', askPing), miniButton('Logbook', showLogbook), miniButton('New quest', () => { Q.run = null; saveQuest(); pickQuest(); }));
+  /* First time out Ping explains the doors; after that, each new quest opens with the local scene. */
+  if (!run.stops.length && !run.briefed && !Q.cat.quiet){
+    run.briefed = 1; const local = localLines(run.from, questDoors.map(o => o.r));
+    if (Q.cat.said.doors) catSay(local); else { Q.cat.said.doors = 1; catSay([...CAT_TALK.doors, ...local]); }
+    saveQuest();
+  }
   const here = drawQuest(run, questDoors);
   fitQuest([here, ...questDoors.map(o => [o.r.lat, o.r.lng])], 11);
 }
 function openDoor(o){
   const run = Q.run, r = o.r, id = resourceId(r), before = BADGES.filter(b => b.ok(foundRows()));
-  const isNew = !Q.found[id];
+  const isNew = !Q.found[id], newState = !run.stops.some(x => (byId.get(x) || {}).st === r.st);
   run.stops.push(id); run.doors = null; if (isNew) Q.found[id] = TODAY_YMD;
   const quest = QUESTS.find(x => x.key === run.quest);
   if (quest.steps && run.stops.length === quest.steps.length) Q.wins[run.quest] = TODAY_YMD;
   saveQuest(); renderLogbook();
   reveal(r, isNew, BADGES.filter(b => b.ok(foundRows()) && !before.includes(b)));
+  if (!Q.cat.quiet) catSay(doorLines(r, newState));
   drawQuest(run, []); fitQuest([[r.lat, r.lng]], 11);
 }
 function reveal(r, isNew, badges){
@@ -310,10 +328,10 @@ function reveal(r, isNew, badges){
   const been = miniButton(Q.been[id] ? '✓ Been there' : 'I have been here', () => {
     if (Q.been[id]) delete Q.been[id]; else Q.been[id] = TODAY_YMD;
     saveQuest(); renderLogbook(); been.textContent = Q.been[id] ? '✓ Been there' : 'I have been here';
-    document.getElementById('questScore').textContent = `${points()} pts · ${foundRows().length} found`;
+    document.getElementById('questScore').textContent = scoreLine();
   });
   const next = miniButton('Keep going', showStep); next.classList.add('primary');
-  row(next, miniButton('Full details', () => openResource(r)), save, been);
+  row(next, miniButton('🐾 Ask Ping', askPing), miniButton('Full details', () => openResource(r)), save, been);
 }
 function showFinish(){
   const run = Q.run, stops = run.stops.map(id => byId.get(id)).filter(Boolean);
@@ -325,6 +343,7 @@ function showFinish(){
   row(again, miniButton('Keep wandering', () => { const last = stops[stops.length - 1]; startRun('open', run.style, { lat:last.lat, lng:last.lng, label:last.name }); }),
     miniButton('Save all to My list', () => stops.forEach(r => { if (!favorites.has(resourceId(r))) toggleFavorite(r); })),
     ...(dated.length ? [miniButton(`Add ${plural(dated.length, 'event')} to calendar`, () => downloadIcs(dated, 'quest'))] : []));
+  if (!Q.cat.quiet && !run.cheered){ run.cheered = 1; saveQuest(); catSay(CAT_TALK.finish); }
   drawQuest(run, []); fitQuest([[run.from.lat, run.from.lng], ...stops.map(r => [r.lat, r.lng])], 10);
 }
 
@@ -343,12 +362,13 @@ function renderLogbook(){
   const top = document.createElement('div'); top.className = 'btnrow'; top.appendChild(play);
   if (playing) top.appendChild(miniButton('New quest', () => { Q.run = null; saveQuest(); openQuest(); }));
   el.appendChild(top);
-  if (!f.length && !beenRows().length) return;
+  if (!f.length && !beenRows().length && !lessonsLearned().length) return;
   const d = document.createElement('div');
   d.innerHTML = `<div class="sg-head" style="margin-top:14px">${points()} points · ${plural(f.length, 'place')} discovered</div>`
     + bar('States', uniq(f.map(r => r.st)), uniq(RESOURCES.map(r => r.st))) + bar('Kinds of place', uniq(f.map(r => r.category)), Object.keys(CATEGORIES).length)
     + bar('Cons', f.filter(r => r.category === 'con').length, RESOURCES.filter(r => r.category === 'con').length)
     + bar('Schools', f.filter(r => r.category === 'school').length, RESOURCES.filter(r => r.category === 'school').length)
+    + bar('Ping’s lessons', lessonsLearned().length, CAT_LESSONS.length)
     + `<ul class="qbadges">${BADGES.map(b => { const ok = b.ok(f); return `<li class="${ok ? 'got' : ''}"><span aria-hidden="true">${b.icon}</span><span><b>${esc(b.name)}</b><span>${ok ? 'Earned' : esc(b.how)}</span></span></li>`; }).join('')}</ul>`;
   el.appendChild(d);
   const det = document.createElement('details'); det.className = 'trail';
@@ -359,7 +379,7 @@ function renderLogbook(){
   /* Two taps to erase, since it can't be undone. */
   const wipe = miniButton('Reset progress', () => {
     if (!wipe.dataset.sure){ wipe.dataset.sure = '1'; wipe.textContent = 'Tap again to erase everything'; setTimeout(() => { delete wipe.dataset.sure; wipe.textContent = 'Reset progress'; }, 4000); return; }
-    Object.assign(Q, { found:{}, been:{}, wins:{}, run:null }); saveQuest(); closeQuest();
+    Object.assign(Q, { found:{}, been:{}, wins:{}, run:null, cat:{ learned:{}, said:{}, quiet:false } }); saveQuest(); closeQuest();
   });
   foot.appendChild(wipe); el.appendChild(foot);
 }
