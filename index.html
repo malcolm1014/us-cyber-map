@@ -471,9 +471,8 @@
     header.pad{ padding-top:max(14px, env(safe-area-inset-top)); }
   }
 
-  /* ============ LOCATION BANNER (soft-prompt over the Map tab, mobile only) ============ */
+  /* ============ LOCATION BANNER (soft-prompt over the map) ============ */
   #locBanner{ display:none; }
-  @media (max-width:760px){
     #locBanner.visible{
       display:flex; flex-direction:column; gap:10px;
       position:fixed; left:12px; right:12px; z-index:1250;
@@ -493,6 +492,26 @@
     }
     #locBanner .lb-primary{ background:var(--accent); color:var(--bg); border-color:var(--accent); flex:1; font-weight:700; }
     #locBanner .lb-dismiss{ background:var(--glass-2); color:var(--muted); }
+  @media (min-width:761px){
+    #locBanner.visible{ left:408px; right:auto; top:16px; width:380px; }
+  }
+
+  /* ============ NEAR-YOU CARD (phone Map tab, after dropping into an area) ============ */
+  #nearCard{ display:none; }
+  @media (max-width:760px){
+    #nearCard:not([hidden]){
+      display:block; position:fixed; left:12px; right:12px; z-index:1240;
+      bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+      max-height:46vh; overflow-y:auto; padding:14px 16px;
+      background:#0C111A; border:1px solid var(--line); border-radius:13px;
+      box-shadow:0 16px 44px rgba(0,0,0,.5);
+    }
+    #nearCard h2{ font-size:.98rem; margin:0 44px 6px 0; }
+    #nearClose{ position:absolute; top:4px; right:4px; width:44px; height:44px; background:none; border:none; color:var(--muted); font-size:1rem; cursor:pointer; }
+    #nearClose:focus-visible{ outline:2px solid var(--accent); outline-offset:-4px; }
+    body.mobile-list-active #nearCard, body.popup-open #nearCard,
+    body.link-trail #nearCard, body.link-net #nearCard{ display:none; }
+    body:has(#nearCard:not([hidden])) #credit-badge{ display:none; }
   }
 
   /* ============ OUTDOOR READABILITY + BIGGER TOUCH TARGETS (mobile) ============
@@ -864,12 +883,19 @@
 </section>
 
 <div id="locBanner" role="region" aria-label="Use your location">
-  <div class="lb-text">Find hacker cons, meetups, and spaces closest to you right now?</div>
+  <div class="lb-text">Drop into your area? See the events, meetups and spaces closest to you.</div>
   <div class="lb-actions">
     <button id="lbYes" class="lb-primary">◎ Use my location</button>
+    <button id="lbCity" class="lb-dismiss">City or ZIP</button>
     <button id="lbNo" class="lb-dismiss">Not now</button>
   </div>
 </div>
+
+<section id="nearCard" aria-labelledby="nearTitle" hidden>
+  <button id="nearClose" type="button" aria-label="Close nearby suggestions">✕</button>
+  <h2 id="nearTitle"></h2>
+  <div id="nearBody"></div>
+</section>
 
 <!-- Resource rows live in data.js; state-accurate region borders in regions.js. -->
 <script src="regions.js"></script>
@@ -1217,6 +1243,11 @@ const esriLightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/s
 const esriLightRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
   attribution:'© Esri', maxZoom:16, maxNativeZoom:16
 });
+
+/* Place names: once a zoom settles, drop tiles left over from other zoom
+   levels, which Leaflet otherwise keeps stretched (giant blurry letters)
+   until every replacement has loaded. */
+map.on('zoomend', () => [esriRef, esriLightRef].forEach(l => { if (map.hasLayer(l)) l.redraw(); }));
 
 let esriTileErrors = 0, fellBackToOsm = false;
 function fallBackToOsmTiles(){
@@ -2167,6 +2198,8 @@ document.querySelectorAll('#panel .label').forEach(el => {
 
 /* ============ NEAR ME (geolocation → distance sort) ============ */
 let userLoc = null, userMarker = null;
+let touched = false;   // has the visitor started using the page yet?
+['pointerdown', 'wheel', 'keydown'].forEach(e => window.addEventListener(e, () => { touched = true; }, { passive:true, once:true, capture:true }));
 const nearBtn = document.getElementById('nearme');
 function setUserLoc(lat, lng, label){
   userLoc = { lat, lng };
@@ -2177,14 +2210,32 @@ function setUserLoc(lat, lng, label){
     icon: L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9], html:'<div class="you"></div>' }),
     interactive: false
   }).addTo(map);
-  flyTo([lat, lng], 9, {duration:.8});
+  hideLocBanner();
+  if (isMobile()) setMobileView('map');
+  if (activeLink) clearLink();
+  map.closePopup();
   refresh();
-  // A location was just established (button, banner, or manual pick) —
-  // jump straight to the sorted-by-distance list instead of leaving the
-  // result on a tab that's about to be hidden behind the Map view.
-  if (isMobile()) setMobileView('list');
+  /* The map stays the main view: every pin is still there, and the camera
+     drops from the whole country into this area. Phones get a short card over
+     the map (the full list is one tap away); desktop has the side panel. */
   suggestAt({ lat, lng }, label || "your location");
+  dropInto(lat, lng);
   document.getElementById('aroundYou').scrollIntoView({ block:'start', behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+}
+/* Fly to a spot, centred in the part of the map that isn't covered. */
+function dropInto(lat, lng, zoom = 9){
+  const dx = isMobile() ? 0 : document.getElementById('panel').getBoundingClientRect().right / 2;
+  const dy = isMobile() ? document.getElementById('nearCard').offsetHeight / 2 : 0;
+  const center = map.unproject(map.project([lat, lng], zoom).add([-dx, dy]), zoom);
+  flyTo(center, zoom, { duration: map.getZoom() < 7 ? 2 : .8 });
+}
+function wholeCountry(){
+  if (isMobile()) setMobileView('map');
+  if (activeLink) clearLink();
+  map.closePopup();
+  document.getElementById('nearCard').hidden = true;
+  if (isMobile()) flyToBounds([[24.5, -125], [49.5, -66.5]], { duration:1.2 });
+  else flyTo([38.5, -96.5], 5, { duration:1.2 });
 }
 /* Manual fallback for denied/unavailable geolocation — click the map to set
    your own reference point directly, no geocoding round-trip needed.
@@ -2283,11 +2334,11 @@ async function geocodeAndGo(){
 locSearchGoBtn.onclick = geocodeAndGo;
 locSearchInput.addEventListener('keydown', e => { if (e.key === 'Enter') geocodeAndGo(); });
 
-/* ============ LOCATION BANNER (soft-prompt over the Map tab, mobile only) ============
-   Offers the same "Near me" capability up front instead of waiting for
-   someone to find the small control buried in the List tab. Asks once,
-   then remembers the actual choice — "yes" silently re-locates on every
-   later visit with no re-prompt; "not now" stays quiet permanently. */
+/* ============ LOCATION BANNER + OPENING DROP-IN ============
+   The map always opens on the whole country with every pin. If the visitor
+   said yes before (or already allows location here), it then drops into their
+   area; otherwise it offers to, once. "Not now" stays quiet permanently.
+   A shared link (any URL parameters) opens exactly as shared instead. */
 const LB_CHOICE_KEY = 'uscm_locChoice';
 const locBannerEl = document.getElementById('locBanner');
 function getLocChoice(){
@@ -2297,18 +2348,25 @@ function setLocChoice(choice){
   try { localStorage.setItem(LB_CHOICE_KEY, choice); } catch(e){ /* private mode, etc — fine, just won't be remembered */ }
 }
 function hideLocBanner(){ locBannerEl.classList.remove('visible'); }
-(function initLocBanner(){
-  if (!isMobile() || !navigator.geolocation) return;
+(async function initLocBanner(){
+  if (location.search || !navigator.geolocation) return;
   const choice = getLocChoice();
-  if (choice === 'yes'){
-    navigator.geolocation.getCurrentPosition(
-      pos => setUserLoc(pos.coords.latitude, pos.coords.longitude),
-      () => { /* permission blocked this visit — stay quiet, "Near me" is still in the list */ },
-      { timeout: 10000, maximumAge: 300000 }
-    );
+  if (choice === 'no') return;
+  let state = '';
+  try { state = (await navigator.permissions.query({ name:'geolocation' })).state; } catch(e){ /* not supported — fall back to the saved choice */ }
+  if (state === 'granted' || (choice === 'yes' && state !== 'denied')){
+    const opened = Date.now();
+    navigator.geolocation.getCurrentPosition(pos => {
+      /* Let the full map be seen for a moment, and never yank the view from
+         someone who has already started using it. */
+      setTimeout(() => {
+        const here = { lat:pos.coords.latitude, lng:pos.coords.longitude };
+        if (touched || userLoc || activeLink || !RESOURCES.some(r => milesTo(here, r) < 250)) return;
+        setUserLoc(here.lat, here.lng);
+      }, Math.max(0, 1400 - (Date.now() - opened)));
+    }, () => { /* no fix this visit — stay on the full map */ }, { timeout: 10000, maximumAge: 300000 });
     return;
   }
-  if (choice === 'no') return;
   locBannerEl.classList.add('visible');
 })();
 document.getElementById('lbYes').addEventListener('click', () => {
@@ -2319,9 +2377,14 @@ document.getElementById('lbYes').addEventListener('click', () => {
     hideLocBanner();
     setUserLoc(pos.coords.latitude, pos.coords.longitude);
   }, () => {
-    btn.textContent = "◎ Location blocked — try Near Me in the list";
-    setTimeout(hideLocBanner, 3200);
+    btn.textContent = "◎ Location blocked — try City or ZIP";
   }, { timeout: 10000 });
+});
+document.getElementById('lbCity').addEventListener('click', () => {
+  hideLocBanner();
+  if (isMobile()) setMobileView('list');
+  if (locSearchForm.hidden) searchLocBtn.click();
+  locSearchForm.scrollIntoView({ block:'center' }); locSearchInput.focus({ preventScroll:true });
 });
 document.getElementById('lbNo').addEventListener('click', () => {
   setLocChoice('no');
@@ -2556,8 +2619,8 @@ const suggestEl = document.getElementById('suggest');
 function buildSuggestions(loc, radius){
   const pool = RESOURCES.filter(r => !isVague(r)).map(r => ({ r, d: milesTo(loc, r) })).sort((a, b) => a.d - b.d);
   const near = pool.filter(o => o.d <= radius);
-  const inactive = r => /may be inactive|currently inactive|confirm (it is|the chapter is) still active/i.test(r.notes || '');
-  const hasTime = r => /\d|day|week|month/i.test(r.when || '') && !/^see /i.test(r.when);
+  const inactive = r => /may be inactive|not meeting yet|currently inactive|confirm (it is|the chapter is) still active/i.test((r.notes || '') + ' ' + (r.when || ''));
+  const hasTime = r => /\d|day|week|month|quarter/i.test(r.when || '') && !/^see /i.test(r.when);
   const row = (o, why) => ({ r:o.r, why:[...why, fmtMiles(o.d) + ' away'].filter(Boolean).join(' · ') });
   const groups = [];
 
@@ -2601,9 +2664,30 @@ function buildSuggestions(loc, radius){
     rows:[{ r:trips[0].first, name:trips[0].x.name, why:`${trips[0].x.place} · starts ${fmtDates(trips[0].first).replace(/–.*?,/, ',')} · ${trips[0].x.rows.length} linked events · ${fmtMiles(trips[0].d)} away` }] });
   return groups;
 }
+function suggestRow(g, o){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sg-row';
+  b.innerHTML = `<span class="dot" style="background:${CATEGORIES[o.r.category].color}"></span><span><span class="sg-n">${esc(o.name || o.r.name)}</span><span class="sg-m">${esc(o.why)}</span></span>`;
+  b.onclick = () => g.trail ? showTrail(g.trail) : openResource(o.r);
+  return b;
+}
+/* Phone card: the top pick of the first three groups. */
+function renderNearCard(groups){
+  const card = document.getElementById('nearCard'), body = document.getElementById('nearBody');
+  body.innerHTML = '';
+  card.hidden = !suggestLoc;
+  if (!suggestLoc) return;
+  document.getElementById('nearTitle').textContent = 'Near ' + suggestLabel;
+  groups.slice(0, 3).forEach(g => body.appendChild(suggestRow(g, g.rows[0])));
+  const row = document.createElement('div'); row.className = 'btnrow';
+  row.appendChild(miniButton('See all nearby', () => { setMobileView('list'); document.getElementById('aroundYou').scrollIntoView({ block:'start' }); }));
+  row.appendChild(miniButton('Whole country', wholeCountry));
+  body.appendChild(row); card.scrollTop = 0;
+}
+document.getElementById('nearClose').onclick = () => { document.getElementById('nearCard').hidden = true; };
 function renderSuggest(){
   suggestEl.innerHTML = '';
   if (!suggestLoc){
+    renderNearCard([]);
     suggestEl.innerHTML = `<p class="hint">Pick a starting point to get nearby events, meetups, workshops and a trip worth planning.</p>`;
     const row = document.createElement('div'); row.className = 'btnrow';
     row.appendChild(miniButton('Use my location', () => nearBtn.click()));
@@ -2623,18 +2707,16 @@ function renderSuggest(){
     b.dataset.mi = n; b.setAttribute('aria-pressed', String(suggestRadius === n)); radii.appendChild(b);
   });
   suggestEl.append(head, radii);
-  buildSuggestions(suggestLoc, suggestRadius).forEach(g => {
+  const groups = buildSuggestions(suggestLoc, suggestRadius);
+  renderNearCard(groups);
+  groups.forEach(g => {
     const d = document.createElement('div'); d.className = 'sg-group';
     d.innerHTML = `<h3>${esc(g.title)}</h3>`;
-    g.rows.forEach(o => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'sg-row';
-      b.innerHTML = `<span class="dot" style="background:${CATEGORIES[o.r.category].color}"></span><span><span class="sg-n">${esc(o.name || o.r.name)}</span><span class="sg-m">${esc(o.why)}</span></span>`;
-      b.onclick = () => g.trail ? showTrail(g.trail) : openResource(o.r);
-      d.appendChild(b);
-    });
+    g.rows.forEach(o => d.appendChild(suggestRow(g, o)));
     suggestEl.appendChild(d);
   });
   const foot = document.createElement('div'); foot.className = 'btnrow'; foot.style.marginTop = '12px';
+  foot.appendChild(miniButton('Whole country', wholeCountry));
   foot.appendChild(miniButton('Change location', () => { if (userLoc) nearBtn.click(); else suggestAt(null); }));
   suggestEl.appendChild(foot);
 }
@@ -2645,6 +2727,8 @@ function suggestAt(loc, label){
 }
 renderSuggest();
 
+/* Phones are too narrow for the default zoom: start with the whole country. */
+if (isMobile()) map.fitBounds([[24.5, -125], [49.5, -66.5]], { animate:false });
 applyUrlState();
 refresh();
 

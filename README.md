@@ -23,6 +23,8 @@ statewide anchors are repeated here).
 
 ## What it does
 
+- **Opens on the whole country, then drops in** — with permission, the map flies
+  from the full view into the visitor's area. Shared links open as shared.
 - **Around you** — pick a location for nearby events, meetups, places to
   build and learn, and one bigger trip worth planning. Worked out in the
   browser; the location isn't stored.
