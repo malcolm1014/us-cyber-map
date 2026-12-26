@@ -1,7 +1,7 @@
 /* Service worker for offline support — bump CACHE_VERSION on any deploy that
    changes cached files (data.js updates especially) so the activate handler
    purges the old cache instead of stranding visitors on stale data. */
-const CACHE_VERSION = 'uscm-v15';
+const CACHE_VERSION = 'uscm-v16';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const TILE_CACHE = `${CACHE_VERSION}-tiles`;
 
@@ -22,6 +22,7 @@ const SHELL_FILES = [
   './backup.js',
   './greet.js',
   './ping3d.js',
+  './pingmind.js',
   './pinglife.js',
   './quest.js',
   './version.json',

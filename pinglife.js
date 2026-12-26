@@ -83,6 +83,18 @@ const CAPTIONS = {
   oops:['oh no 🙀', 'I didn’t see that 🙈', 'try again. I believe in you 😿'],
   wow:['ooooh 😮', 'zooming out… whoa 🌎'],
   gift:['for you 🎁'],
+  stare:['shh. Something moved 👀', 'I see it 🎯', 'locked on 🔭'],
+  wiggle:['wiggle… wiggle… 🐾', 'calculating the jump 📐'],
+  sniff:['sniff sniff 👃', 'new smell. Logging it 📝', 'who was here? 🕵️'],
+  circle:['round, round, down 🌀', 'finding the right spot 🛏️'],
+  shake:['brrrt 💫'],
+  wash:['behind the ears, too 🧼', 'face day 🫧'],
+  perk:['oh? 👂', 'what have we here? 👀'],
+  strut:['coming to see you 💚', 'tail up means hello 🐈'],
+  stalk:['nobody can see me 🥷', 'sneaking 🤫'],
+  arch:['right there, down the back 💚', 'going up! 🛗'],
+  guard:['belly is for close friends 🐾', 'that’s the trap part 😼'],
+  enough:['that’s plenty, thanks 🐾', 'okay, all petted out 😌'],
 };
 /* What Ping thinks of each kind of place. */
 const PLACE_THOUGHTS = {
@@ -136,7 +148,7 @@ function pingNoise(kind){
   try {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const ctx = pingSound.ctx = pingSound.ctx || new A(); if (ctx.state === 'suspended') ctx.resume();
     if (kind === 'purr' && pingSound.now) return;
-    const wave = pingSound.waves[kind] = pingSound.waves[kind] || (kind === 'purr' ? purrWave(ctx.sampleRate, 3) : mrrpWave(ctx.sampleRate)), buf = ctx.createBuffer(1, wave.length, ctx.sampleRate); buf.copyToChannel(wave, 0);
+    const wave = pingSound.waves[kind] = pingSound.waves[kind] || ({ purr:r => purrWave(r, 3), mrrp:mrrpWave, meow:meowWave })[kind](ctx.sampleRate), buf = ctx.createBuffer(1, wave.length, ctx.sampleRate); buf.copyToChannel(wave, 0);
     const src = ctx.createBufferSource(), vol = ctx.createGain(); vol.gain.value = kind === 'purr' ? .5 : .16; src.buffer = buf; src.connect(vol).connect(ctx.destination); src.start();
     if (kind === 'purr'){ pingSound.now = src; src.onended = () => { pingSound.now = null; }; if (navigator.vibrate && !catPrefersStill()) navigator.vibrate(Array(16).fill([22, 38]).flat()); }
   } catch(e){}
@@ -164,7 +176,7 @@ function dailyFind(){
   earn(() => { Q.field.finds[f.id] = TODAY_YMD; }); return f;
 }
 function pingPet(){ pingDo(careTotal() >= 100 && Math.random() < .5 ? 'bump' : careTotal() >= 40 && Math.random() < .4 ? 'belly' : 'purr', 3.2); pingFloat('💚'); pingNoise('purr'); pingCare(); }
-function pingTreat(){ pingDo('munch', 3); pingFloat('🐟'); pingNoise('mrrp'); pingCaptionFor('munch', true); pingCare(); }
+function pingTreat(){ pingDo('munch', 3); pingFloat('🐟'); pingNoise('meow'); pingCaptionFor('munch', true); pingCare(); }
 
 /* ---- Page half: the red dot ---- */
 function pingPlay(){
@@ -219,6 +231,7 @@ function showPing(){
   screen('All about Ping', `${b.name}. ${b.line}`);
   const bar = document.createElement('div'); bar.className = 'bondbar'; bar.innerHTML = `<i style="width:${nx ? Math.round((n - b.at) / (nx.at - b.at) * 100) : 100}%"></i>`; questBody.appendChild(bar);
   fieldNote(nx ? `${nx.at - n} more to ${nx.name}. Petting, treats and games each count, up to ${CARE_DAILY} a day.` : 'You’re family. There’s nothing higher.');
+  if (pet.on) fieldNote(`Right now: ${moodWord(pet.mind)}. Stroke Ping’s cheeks, chin or back with a finger or the mouse. The belly takes trust. Drag Ping away to pick up.`);
   if (today) fieldNote(`Ping found you something today: ${today.icon} ${today.name}. “${today.say}”`);
   if (pet.on) row(primary(miniButton('💚 Pet', () => { pingPet(); refresh(); })), miniButton('🐟 Treat', () => { pingTreat(); refresh(); }), ...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('💃 Dance', () => { pingDance(5); pingFloat('🎵'); }));
   else row(primary(miniButton('Bring out 3D Ping', () => { pingShow(true); showPing(); })));
