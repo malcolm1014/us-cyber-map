@@ -333,7 +333,8 @@ function showSet(key){
 function showLandmark(l){
   if (Q.field.stamps['lm:' + l.id]){ showStamp('lm:' + l.id); return; }
   screen('Mystery in ' + l.city, '“' + l.clue + '”');
-  const tell = miniButton('Give me the answer', () => { tell.remove(); const a = document.createElement('div'); a.innerHTML = `<div class="qtag">${esc(l.name)}</div><p>${esc(l.about)}</p><p>${esc(l.tip)}</p>`; questBody.insertBefore(a, buttons); });
+  const open = LANDMARK_HOURS[l.id]; if (open) fieldNote(`🕒 ${open[0]} Checked ${HOURS_CHECKED}, so confirm before you go.`);
+  const tell = miniButton('Give me the answer', () => { tell.remove(); const a = document.createElement('div'); a.innerHTML = `<div class="qtag">${esc(l.name)}</div><p>${esc(l.about)}</p><p>${esc(l.tip)}</p>${open ? `<p><a style="color:var(--accent)" href="${esc(open[1])}" target="_blank" rel="noopener">Official site ↗</a></p>` : ''}`; questBody.insertBefore(a, buttons); });
   const buttons = row(primary(miniButton('📍 I’m here', checkIn)), tell, miniButton('All landmarks', showLandmarks));
   setLine(l); showNearby(l);
   drawLandmarks(); fitQuest([[l.lat, l.lng]], 12);
