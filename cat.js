@@ -21,45 +21,46 @@ const CAT_LESSONS = [
   { id:'defcon', set:'people', title:'DEF CON', on:r => isCon(r) && /^DEF CON/.test(r.name), say:[
     'DEF CON started in Las Vegas in 1993. Jeff Moss, known as The Dark Tangent, planned it as a goodbye party for a friend. People asked for another, and it never stopped.',
     'The staff are called goons. If you’re lost, or something feels wrong, find a goon.',
-    'Most of it happens in villages: rooms run by volunteers for one topic each, like locks, radio or cars. Pick two a day and don’t try to see everything.'] },
+    'Much of it happens in villages: rooms about one topic each, like locks, radio or cars. Pick two a day and don’t try to see everything.'] },
   { id:'bsides', set:'people', title:'BSides', on:r => isCon(r) && /b-?sides/i.test(r.name), say:[
     'BSides began in 2009, when talks that Black Hat had no room for were given in a rented house in Las Vegas instead. Think of the B-side of a record.',
-    'Now local volunteers run them all over the world. They’re small, cheap or free, and one of the best first cons you can pick.'] },
+    'Now local volunteers run them all over the world. Many are small, and cheap or free. I think they make great first cons.'] },
   { id:'owasp', set:'people', title:'OWASP chapters', on:r => /OWASP/.test(r.name), say:[
     'OWASP is a nonprofit about building safer software. Its best-known list is the OWASP Top 10, the most serious kinds of web app risk.',
     'You don’t have to be a member to come to a chapter meeting. If you write code, or want to, start here.'] },
   { id:'wicys', set:'people', title:'Groups that hold the door open', on:r => /WiCyS|women|girls|black|latin|hispanic|blind|veteran/i.test(r.name), say:[
-    'Some groups exist because not everyone felt welcome in the room. WiCyS, Women in CyberSecurity, is one of the largest.',
+    'Some groups exist because not everyone felt welcome in the room. WiCyS, Women in CyberSecurity, is a well-known one.',
     'Many welcome allies too. Read the group’s own page first, and go to listen.'] },
   { id:'ham', set:'people', title:'Ham radio', on:r => r.category === 'hamradio', say:[
-    'Ham radio operators were taking gear apart long before computers, and the two crowds still overlap. Cons often run a license exam on site.',
+    'Ham radio operators were taking gear apart long before computers, and the two crowds still overlap. DEF CON has even held license exams on site.',
     'In the US anyone may listen, but you need a license to transmit on the ham bands. The first one, Technician, is a 35-question test.',
     'Good manners on the air: listen before you talk, and give your call sign. “73” means best regards.'] },
   { id:'maker', set:'people', title:'Hackerspaces', on:r => r.category === 'maker', say:[
-    'A makerspace or hackerspace is a shared workshop. Members split the rent and the tools, and many hold an open night for visitors.',
+    'A makerspace or hackerspace is a shared workshop. Members split the rent and the tools, and some hold an open night for visitors. Check before you go.',
     'House rules: ask before you touch a project, get trained before you use a big machine, and leave the bench cleaner than you found it.'] },
   { id:'library', set:'join', title:'Start at the library', on:r => r.category === 'library', say:[
-    'Never skip the library. Lots of them lend tools, run 3D printers or teach classes, and a card is usually free if you live nearby.',
+    'Never skip the library. Lots of them run 3D printers or teach classes, some lend tools, and a card is usually free if you live nearby.',
     'It’s also a quiet place to study for a certification. I nap there. Nobody minds.'] },
   { id:'club', set:'join', title:'Campus clubs', on:r => r.category === 'school' && !!r.clubUrl, say:[
     'This school has a student security club. You don’t need to be good yet. Clubs exist to teach people who aren’t.',
     'Not a student there? Ask first. Some clubs welcome visitors and some can’t. Times change every term, so check the club’s page.'] },
   { id:'cae', set:'join', title:'Paying for school', on:r => r.category === 'school', say:[
-    'See “CAE” on a school? It stands for Center of Academic Excellence, a mark given to cyber programs that meet standards set by the NSA.',
-    'Ask about CyberCorps: Scholarship for Service. It can pay for a degree, and you work for the government afterward for as long as you were funded.'] },
+    'See “CAE” on a school? It stands for Center of Academic Excellence, a mark for schools whose cyber programs meet standards set by the NSA.',
+    'Ask about CyberAICorps Scholarship for Service. It was called CyberCorps until 2026. It can pay for a degree, for US citizens and permanent residents.',
+    'The deal: you work in government afterward for at least as long as you were funded. If you don’t, you may have to pay it back. Read the terms first.'] },
   { id:'ctf', set:'join', title:'Capture the flag', on:r => r.category === 'ctf' || (r.topics || []).includes('ctf'), say:[
     'Capture the flag, or CTF, is a hacking game. You solve puzzles to find hidden bits of text called flags, and each one scores points.',
     'Jeopardy style means picking puzzles off a board. Attack-defense means guarding your own server while you go after everyone else’s.',
     'New to it? picoCTF is free and made for beginners. Sitting with a team and solving nothing still counts as a good day.'] },
   { id:'ctfrules', set:'manners', title:'CTF manners', on:r => r.category === 'ctf' || (r.topics || []).includes('ctf'), say:[
     'Attack the puzzles, never the scoreboard, the network or other players, unless the rules say you can.',
-    'Don’t share flags or answers while the game is running. When it ends, publish how you solved it. Those write-ups are how everyone learns.'] },
+    'Don’t share flags or answers while the game is running. When it ends, publish how you solved it, if the rules allow. Those write-ups are how everyone learns.'] },
   { id:'certs', set:'join', title:'Certifications', on:r => r.category === 'testing', say:[
     'Certifications open doors, mostly for first jobs. CompTIA Security+ is a common starting point.',
     'Skip any site selling real exam questions. It’s cheating, and it can cost you the certification. Ask a local group who has a study circle.'] },
   { id:'locks', set:'manners', title:'Lockpicking', on:r => (r.topics || []).includes('physical') || about(r, /lock ?pick/i), say:[
-    'You’ll see tables of locks at almost every con. Sit down and someone will teach you. Lots of people open their first one within minutes.',
-    'The rule everyone follows: only pick locks you own, or have permission to pick. And don’t practice on one you depend on, because picking can break it.'] },
+    'Many cons have a table of practice locks. Sit down and someone will teach you. Lots of people open their first one within minutes.',
+    'The rule everyone follows: only pick locks you own, or have permission to pick. And never practice on a lock that’s in use, even your own front door.'] },
   { id:'social', set:'safe', title:'Social engineering', on:r => (r.topics || []).includes('socialengineering'), say:[
     'Social engineering is hacking people: getting someone to hand over a password or hold a door. Some cons turn it into a contest, with strict rules.',
     'The defense is simple and a bit awkward: slow down, and check through a number or address you already trust.'] },
@@ -78,10 +79,10 @@ const CAT_LESSONS = [
     'If something goes wrong for you or someone near you, tell staff. It’s their job, and you aren’t making a fuss.'] },
   { id:'devices', set:'safe', title:'Your phone at a con', on:isCon, say:[
     'Before a con: install updates, back up, and turn off Wi-Fi and Bluetooth when you aren’t using them.',
-    'DEF CON has a Wall of Sheep. It shows logins that people sent over the network without encryption, partly hidden. It’s a lesson, not a prize. Don’t be the sheep.'] },
+    'DEF CON has a Wall of Sheep. It shows logins that people sent over the network without encryption. It’s a lesson, not a prize. Don’t be the sheep.'] },
   { id:'volunteer', set:'join', title:'Volunteer', on:isCon, say:[
     'Short on money, or shy? Volunteer. Many cons give helpers a free ticket, and handing out badges is the easiest way to meet everybody.',
-    'Email the organizers a couple of months ahead. They nearly always need people.'] },
+    'Email the organizers a couple of months ahead, and ask what helpers get. Some give the ticket free, and some pay you back for it.'] },
   { id:'word', set:'people', title:'The word “hacker”', on:r => r.category === 'meetup' || r.category === 'youth', say:[
     'About the word: at MIT around 1960, a “hack” was a clever bit of engineering. People here still mean it that way.',
     'A hacker is someone who can’t leave a thing alone until they know how it works. Like me with a closed door.'] },
@@ -90,9 +91,9 @@ const CAT_LESSONS = [
     'In the US, getting into a computer without permission can be a federal crime, even if you break nothing and only wanted to look.',
     'Want to practice for real? CTFs, home labs and bug bounty programs give you legal targets. Stay inside what they list.'] },
   { id:'disclose', set:'safe', title:'If you find a bug', on:() => true, say:[
-    'Say you find a real security hole. Stop there. Don’t dig through the data. Write down what you did.',
+    'Say you find a real security hole. Stop there. Don’t dig through the data, and don’t share any you saw. Write down what you did.',
     'Tell the owner privately, and give them time to fix it before you say anything in public. That’s called coordinated disclosure.',
-    'Look for a “report a vulnerability” page or a security.txt file. No reply? Someone at your local group has been through it.'] },
+    'Look for a “report a vulnerability” page or a security.txt file. No reply? CERT/CC takes reports at kb.cert.org, though it can’t answer them all. Someone at your local group may have been through it, too.'] },
   { id:'listen', set:'manners', title:'Your first meetup', on:() => true, say:[
     'First meetup? Get there a little early, when it’s quiet. Tell whoever’s setting up that you’re new.',
     'Nobody expects you to know everything. “I don’t know, show me” is the most respected sentence in the room.'] },
@@ -102,6 +103,36 @@ const lessonsLearned = () => CAT_LESSONS.filter(l => Q.cat.learned[l.id]);
 /* The next lesson this place brings up, or null once they are all learned. */
 const lessonFor = r => CAT_LESSONS.find(l => !Q.cat.learned[l.id] && l.on(r)) || null;
 /* A lesson as message lines; the last line carries the id, so reading to the end is what counts. */
+/* Where each lesson was checked, December 2026. Lessons without a link are friendly advice, not facts. */
+const LESSON_SOURCES = {
+  'dcgroups':'https://buttondown.com/dcgroups/archive/def-con-groups-update-area-code-naming/',
+  'defcon':'https://en.wikipedia.org/wiki/DEF_CON',
+  'bsides':'https://en.wikipedia.org/wiki/Security_BSides',
+  'owasp':'https://owasp.org/about/',
+  'wicys':'https://www.wicys.org/about/',
+  'ham':'https://www.arrl.org/getting-licensed',
+  'maker':'https://en.wikipedia.org/wiki/Hackerspace',
+  'library':'https://americanlibrariesmagazine.org/2025/03/03/green-lending',
+  'cae':'https://www.nsf.gov/edu/updates/nsf-launches-ai-cybersecurity-education-solicitation',
+  'ctf':'https://ctftime.org/ctf-wtf/',
+  'ctfrules':'https://ctf.uscybergames.com/rules',
+  'certs':'https://www.comptia.org/en-us/resources/test-policies/unauthorized-training-materials/',
+  'locks':'https://en.wikipedia.org/wiki/Locksport',
+  'social':'https://www.se.community/',
+  'firstcon':'https://www.csoonline.com/article/2124194/security-industry-3-tips-to-get-the-most-out-of-black-hat-defcon.html',
+  'photos':'https://defcon.org/html/defcon-21/dc-21-press.html',
+  'devices':'https://www.wallofsheep.com/pages/wall-of-sheep',
+  'volunteer':'https://bsidessf.org/a/2023/volunteer',
+  'word':'https://en.wikipedia.org/wiki/Hacker',
+  'permission':'https://www.law.cornell.edu/uscode/text/18/1030',
+  'disclose':'https://www.cisa.gov/vulnerability-disclosure-policy-template',
+  '2600':'https://www.2600.com/meetings/guidelines.html',
+};
+/* Put the link for one lesson at the top of the page. */
+function lessonSource(id){
+  document.getElementById('lessonsrc')?.remove(); const url = LESSON_SOURCES[id]; if (!url) return;
+  const p = document.createElement('p'), a = document.createElement('a'); p.id = 'lessonsrc'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'var(--accent)'; a.textContent = `Source: ${new URL(url).hostname.replace(/^www\./, '')} ↗`; p.appendChild(a); questBody.prepend(p);
+}
 const lessonLines = l => l.say.map((t, i) => i === l.say.length - 1 ? { t, lesson:l.id } : { t });
 
 /* What is really around a point: the next con, the closest regular meetup and the closest club night. */
@@ -246,7 +277,7 @@ function askPing(){
     const h = document.createElement('h3'); h.className = 'cathead'; h.textContent = CAT_SETS[set]; questBody.appendChild(h);
     CAT_LESSONS.filter(l => l.set === set).forEach(l => {
       const got = !!Q.cat.learned[l.id];
-      questBody.appendChild(qButton('catlesson' + (got ? ' got' : ''), `<span>${esc(l.title)}</span><span>${got ? '✓ Learned' : 'New'}</span>`, () => { catSay(lessonLines(l), { then:() => { if (!got) askPing(); } }); questCard.scrollTop = 0; }));
+      questBody.appendChild(qButton('catlesson' + (got ? ' got' : ''), `<span>${esc(l.title)}</span><span>${got ? '✓ Learned' : 'New'}</span>`, () => { catSay(lessonLines(l), { then:() => { if (!got){ askPing(); lessonSource(l.id); } } }); lessonSource(l.id); questCard.scrollTop = 0; }));
     });
   });
 }
