@@ -1,7 +1,7 @@
 /* Service worker for offline support — bump CACHE_VERSION on any deploy that
    changes cached files (data.js updates especially) so the activate handler
    purges the old cache instead of stranding visitors on stale data. */
-const CACHE_VERSION = 'uscm-v18';
+const CACHE_VERSION = 'uscm-v19';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const TILE_CACHE = `${CACHE_VERSION}-tiles`;
 
