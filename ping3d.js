@@ -270,10 +270,15 @@ const PING_PURRS = ['Purrr.', 'That’s the spot.', 'Boop!', 'I was just about t
 function pingMenu(){
   const shut = fn => () => { pingSayEl.hidden = true; fn(); };
   pingPet(); const tease = pingNotice('boops', 6, 12000), nick = pingNick(), told = Math.random() < .35 && recallLine(pingBook().told, TODAY_YMD), gift = giftCard ? null : dailyFind(), again = fn => () => { fn(); pet.hushAt(9000); };
-  pingSay(gift ? `I found you something! ${gift.icon} ${gift.name}. ${gift.say}` : tease || told || (nick && Math.random() < .3 ? `Hi, ${nick}!` : PING_PURRS[Math.floor(Math.random() * PING_PURRS.length)]), [...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('🐟 Treat', again(pingTreat)), miniButton('💬 Talk', shut(() => { openQuest(); showPingTalk(); })), miniButton('🐾 More', shut(() => { openQuest(); showPing(); }))]);
+  pingSay(gift ? `I found you something! ${gift.icon} ${gift.name}. ${gift.say}` : tease || told || (nick && Math.random() < .3 ? `Hi, ${nick}!` : PING_PURRS[Math.floor(Math.random() * PING_PURRS.length)]), [...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('🐟 Treat', again(pingTreat)), miniButton('📍 Fetch', shut(() => { openQuest(); showFetch(); })), miniButton('📖 Learn', shut(() => { openQuest(); showCoach(); })), miniButton('💬 Talk', shut(() => { openQuest(); showPingTalk(); })), miniButton('🐾 More', shut(() => { openQuest(); showPing(); }))]);
 }
 const pingRect = el => { if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? r : null; };
 const pingFree = () => { const small = isMobile(), W = innerWidth, H = innerHeight, bar = small && (pingRect(document.getElementById('credit-badge')) || pingRect(document.getElementById('mobileTabs'))); return small ? { l:46, r:W - 46, t:H * .34, b:(bar ? bar.top : H) - 8 } : { l:Math.min(document.getElementById('panel').getBoundingClientRect().right + 70, W - 200), r:W - 70, t:H * .34, b:H - 46 }; };
+/* Where a place on the map is on the screen. */
+const pingScreen = at => { const p = map.latLngToContainerPoint(at), b = map.getContainer().getBoundingClientRect(); return { x:p.x + b.left, y:p.y + b.top }; };
+/* Sit beside a pin for a while, with a ring around it. travel lets the map catch up first. */
+function pingPin(r, ms){ pingUnpin(); const at = L.latLng(r._jlat, r._jlng), ring = L.circleMarker(at, { radius:17, color:'#3EE08F', weight:3, fill:false, interactive:false }).addTo(map), a = pet.anchor = { at, ring, until:performance.now() + ms, travel:true }; pet.plan = []; setTimeout(() => { a.travel = false; }, 2500); }
+function pingUnpin(){ const a = pet.anchor; if (!a) return; pet.anchor = null; if (a.ring) a.ring.remove(); pingStay(); }
 /* Decide where Ping belongs right now, most important place first. */
 function pingWhere(){
   const slot = giftCard && pingRect(giftCard.querySelector('.giftcat')); if (slot) return { place:'gift', x:slot.left + slot.width / 2, y:slot.bottom - 4 };
@@ -289,6 +294,8 @@ function pingWhere(){
     if (pop){ const f = pingFree(), left = pop.left - 56 > f.l; return { place:'popup', x:left ? pop.left - 52 : pop.right + 52, y:Math.min(Math.max(pop.bottom - 10, 130), H - 30), look:left ? .8 : -.8 }; }
     if (card) return { place:'beside', x:Math.max(card.left - 62, pingFree().l), y:Math.min(card.bottom, H - 40), look:.6 };
   }
+  /* Sitting by a pin: stay with it when the map moves, as long as it's in view. */
+  if (pet.anchor){ const p = pingScreen(pet.anchor.at), a = pingFree(); if (pet.anchor.until < performance.now() && !pet.moving || !pet.anchor.travel && (p.x < a.l - 40 || p.x > a.r + 20 || p.y < 60 || p.y > a.b + 10)) pingUnpin(); else return { place:'map', x:clamp(p.x + (isMobile() ? 50 : 66), a.l, a.r), y:clamp(p.y + 10, 100, a.b) }; }
   const f = pingFree(), x = f.l + (f.r - f.l) * pet.spot.x, y = f.t + (f.b - f.t) * pet.spot.y, box = pingRect(document.querySelector('.maptools-ctl'));
   /* Stand on top of the map buttons, never in front of them. */
   return { place:'map', x, y:box && x > box.left - 34 && y > box.top ? box.top + 4 : y };
@@ -310,6 +317,7 @@ function pingPlan(now, place){
   pet.act = act; pet.since = now; pet.until = now + a * 1000; pingCaptionFor(act);
 }
 function pingGo(where, now){
+  if (pet.anchor){ if (now < pet.anchor.until) return; pingUnpin(); } if (where === 'pin'){ if (pingToPin()) return; where = 'far'; }
   const f = pingFree(), put = (x, y) => { pet.spot = { x:clamp((x - f.l) / (f.r - f.l)), y:clamp((y - f.t) / (f.b - f.t)) }; }, seen = pet.look && now - pet.look.at < 6000;
   if (where === 'person' && pet.look && now - pet.look.at < 60000) put(pet.look.x + (pet.x < pet.look.x ? -60 : 60), pet.look.y + 50);
   else if (where === 'prey' && seen) put(pet.x + clamp(pet.look.x - pet.x, -260, 260) * .8, pet.y + clamp(pet.look.y + 40 - pet.y, -200, 200) * .8);
@@ -384,9 +392,9 @@ function pingMake(){
   let from = null, moved = false, stroked = false, lastAt = null;
   pingHit.onpointerdown = e => { from = [e.clientX, e.clientY]; moved = stroked = false; lastAt = null; pingHit.setPointerCapture(e.pointerId); };
   /* Ping stops when a hand comes near. */
-  pingHit.onpointerenter = () => { if (pet.place === 'map' && pet.moving && !pet.zoom){ pingStay(); pingDo('perk', 1.8); } };
+  pingHit.onpointerenter = () => { if (pet.place === 'map' && pet.moving && !pet.zoom && !pet.anchor){ pingStay(); pingDo('perk', 1.8); } };
   pingHit.onpointerleave = () => { lastAt = null; };
-  pingHit.onpointermove = e => { const step = lastAt ? Math.hypot(e.clientX - lastAt[0], e.clientY - lastAt[1]) : 0; lastAt = [e.clientX, e.clientY]; if (!moved){ if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 9) stroked = true; pingStroke(e, step); } if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > pingBox.offsetWidth * .3){ moved = true; pet.held = true; pet.act = ''; pet.plan = []; pingHushSound(); pingSayEl.hidden = true; if (!pingNotice('lifted', 4, 60000)) pingCaptionFor('held', true); } if (moved){ pet.hx = e.clientX; pet.hy = e.clientY + pingBox.offsetWidth * .5; pet.touched = performance.now(); } };
+  pingHit.onpointermove = e => { const step = lastAt ? Math.hypot(e.clientX - lastAt[0], e.clientY - lastAt[1]) : 0; lastAt = [e.clientX, e.clientY]; if (!moved){ if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 9) stroked = true; pingStroke(e, step); } if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > pingBox.offsetWidth * .3){ moved = true; pingUnpin(); pet.held = true; pet.act = ''; pet.plan = []; pingHushSound(); pingSayEl.hidden = true; if (!pingNotice('lifted', 4, 60000)) pingCaptionFor('held', true); } if (moved){ pet.hx = e.clientX; pet.hy = e.clientY + pingBox.offsetWidth * .5; pet.touched = performance.now(); } };
   const drop = () => { from = null; if (!pet.held) return; pet.held = false; pingStay(); pingDo('jump', .75); pingCaptionFor('jump', true); };
   pingHit.onpointerup = drop; pingHit.onpointercancel = drop;
   pingHit.onclick = () => { if (moved || stroked){ moved = stroked = false; return; } const face = pet.place === 'talk' && questBody.querySelector('.catface'); if (face) face.click(); else pingMenu(); };

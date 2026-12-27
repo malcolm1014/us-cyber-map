@@ -50,7 +50,7 @@ const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
   const sets = o(x.sets), trips = o(x.trips);
   if (x.roster !== 2) oldSets(o(x.stamps)).forEach(k => { sets[k] = sets[k] || 'earlier'; });
-  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping) };
+  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping), study:o(x.study) };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
@@ -209,10 +209,12 @@ function openField(){
   opt('🕵️', 'The missing badge', caseDone('finale') ? 'Case closed. You know who did it.' : `Case ${casesSolved() + 1} of ${CASES.length}: ${nextCase().title}`, showCases);
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);
   fieldHead('Go places');
+  opt('📍', 'Send Ping to fetch', 'A con, a club, a CTF. Ping runs there on the map.', showFetch);
   opt('🗿', 'Landmark hunt', `${landmarkCount()} of ${LANDMARKS.length} found. Solve the riddle, then go there.`, showLandmarks);
   opt('🚙', 'Road trips', `${tripsDone()} of ${TRIPS.length} finished. Landmarks that go well together.`, showTrips);
   opt('🎟️', 'Con day', conCards().length ? `${plural(conCards().length, 'con card')}. Nine things worth doing at each one.` : 'Get ready for a con, and get a card when you arrive.', showConDay);
   fieldHead('Build yourself');
+  opt('📖', 'Learn with Ping', `${studyDue().length ? plural(studyDue().length, 'card') + ' ready for another look. ' : ''}Study cards, certs and a goal.`, showCoach);
   opt('🧭', 'Career paths', `${PATHS.filter(pathDone).length} of ${PATHS.length} finished. Choose who you want to become.`, showPaths);
   opt('💬', 'People', `${plural(F.people.length, 'conversation')} logged. Learn from the community.`, showPeople);
   opt('🏛️', 'Legends', `${legendsMet()} of ${LEGENDS.length} met. Guess the people who built this world.`, showLegends);

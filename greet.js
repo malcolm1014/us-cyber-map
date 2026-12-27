@@ -6,7 +6,7 @@ const tourLines = small => [
   { t:'Each pin is a real place or event: a con, a school, a meetup, a workshop. Tap one for details. A circle with a number is a group of pins. Tap it to zoom in.' },
   { t:small ? 'Colors show the kind of place. Tap List at the bottom to search, or to pick what you see. In there, Explore has events by month and groups that go together.'
     : 'Colors show the kind of place. Use the side panel to search, or to pick what you see. Its Explore tab has events by month and groups that go together.' },
-  { t:'I live here, so I’ll follow you around. Stroke me for a purr, or tap me for a treat or a game. I’ll bring you treasures, too. Too much cat? Tap me, then More, and you can turn off my sound or hide me.', mood:'happy' },
+  { t:'I live here, so I’ll follow you around. Stroke me for a purr, or tap me to play, to study, or to send me running to find you a place. Too much cat? Tap me, then More, and you can turn off my sound or hide me.', mood:'happy' },
   { t:'It’s also a game! Tap Play and choose a quest. You’ll open mystery doors, and there’s a real place behind each one. You can do that from your couch.' },
   { t:'Then take it outside. Check in at landmarks, cons and schools to earn points and badges. There’s also a daily puzzle, and two mysteries I need help with.' },
   { t:'Two tips. Dates and places change, so check the website before you travel. And your points stay in this browser, so make a backup code now and then.' },

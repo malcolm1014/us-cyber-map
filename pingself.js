@@ -7,7 +7,7 @@
 const TEMPERS = {
   bold:{ icon:'🦁', name:'Bold', line:'First through every door. Looks later.', lean:{ hunt:1.7, patrol:1.6, zoom:1.3, loaf:.7 },
     caps:['I fear nothing. Except printers 🦁', 'I’d fight that pin 🥊', 'first one in, as usual 🚪', 'danger? Where? Let me at it 😼'] },
-  nosy:{ icon:'🕵️', name:'Nosy', line:'Needs to know what’s in there. All of it.', lean:{ patrol:1.5, watch:1.8, box:1.8, nap:.8 },
+  nosy:{ icon:'🕵️', name:'Nosy', line:'Needs to know what’s in there. All of it.', lean:{ inspect:1.8, patrol:1.5, watch:1.8, box:1.8, nap:.8 },
     caps:['what are you reading? 👀', 'what’s behind that pin? 🕵️', 'who lives in that pin? 📍', 'I have eleven questions 🙋'] },
   silly:{ icon:'🤪', name:'Silly', line:'Has never once been serious. Is seriously good at it.', lean:{ zoom:1.9, tail:2, yarn:1.5, watch:.7 },
     caps:['I forgot how to sit 🤪', 'my foot is a phone. Hello? 📞', 'I named this pin Kevin 📍', 'beep. I’m a robot. Beep 🤖'] },

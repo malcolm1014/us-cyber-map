@@ -31,6 +31,7 @@ const ROUTINES = {
   watch:{ want:() => .8, steps:r => [['stare', span(r, 2, 4)], ['look', 3], ...(r() < .4 ? [['yawn', 1.9]] : [])] },
   loaf:{ want:m => 1.3 - m.energy, steps:r => [['loaf', span(r, 9, 18)], ['stretch', 2.4]] },
   visit:{ want:(m, care) => m.social * (care >= 10 ? 1.3 : .5), steps:(r, care) => [['go', 'person', 'strut'], [care >= 100 ? 'bump' : 'blink', 3.5], ...(care >= 40 ? [['knead', 5]] : [['look', 2]])] },
+  inspect:{ want:m => .5 + m.energy * .7, steps:() => [['go', 'pin', 'walk'], ['sniff', 2], ['look', 2]] },
   zoom:{ want:m => m.play > .5 && m.energy > .5 ? .8 : 0, steps:() => [['stare', .9], ['zoom', 4.2], ['look', 1.5], ['groom', 3]] },
   yarn:{ want:m => m.play * .6, steps:r => [['bat', span(r, 3.5, 6)], ['pounce', .85], ['bat', 3]] },
   box:{ want:() => .3, steps:r => [['sniff', 1.4], ['box', span(r, 7, 14)]] },
