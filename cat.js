@@ -235,8 +235,8 @@ function catOnce(key, opts){
 function askPing(){
   const run = Q.run && Q.run.from ? Q.run : null, back = () => run ? showStep() : pickQuest();
   const here = run && run.stops.length ? byId.get(run.stops[run.stops.length - 1]) : run ? run.from : suggestLoc;
-  screen('Ask Ping', `${lessonsLearned().length} of ${CAT_LESSONS.length} lessons learned. Each new one is worth ${LESSON_POINTS} points.`);
-  const top = [];
+  screen('Ping’s lessons', `${lessonsLearned().length} of ${CAT_LESSONS.length} lessons learned. Each new one is worth ${LESSON_POINTS} points.`);
+  const top = [primary(miniButton('❓ Ask in your own words', () => showAsk()))];
   if (here) top.push(miniButton('What’s near here?', () => { catSay(localLines(here, [here])); questCard.scrollTop = 0; }));
   top.push(miniButton('How do I play?', () => { catSay([...CAT_TALK.welcome.slice(1, 3), ...CAT_TALK.doors]); questCard.scrollTop = 0; }),
     miniButton('Tour the map', () => greet(true)), ...(Q.cat.said.no3d ? [miniButton('Bring back 3D Ping', () => { pingShow(true); askPing(); })] : []), ...(Q.cat.said.nohello ? [miniButton('Greet me again', () => { delete Q.cat.said.nohello; saveQuest(); askPing(); })] : []),

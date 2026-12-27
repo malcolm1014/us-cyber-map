@@ -820,6 +820,7 @@
   .giftcat{ flex:none; height:178px; display:grid; place-items:end center; } .giftcat svg{ width:120px; } body.ping3d .giftcat svg{ visibility:hidden; } .giftbox h2{ margin:6px 0 4px; font-size:1.25rem; } .giftbox h2:focus{ outline:none; } .giftline{ margin:0 0 12px; font-size:.9rem; line-height:1.45; } .giftbox .btnrow{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
   .giftlist{ list-style:none; margin:0 0 12px; padding:0; min-height:0; overflow-y:auto; } .giftlist:empty{ margin:0; } .giftlist em{ font-style:normal; color:var(--accent); } .giftlist li{ display:flex; gap:12px; align-items:center; text-align:left; padding:9px 12px; margin-bottom:8px; background:#17231F; border-radius:12px; animation:giftpop .35s ease-out backwards; } .giftlist span{ font-size:1.7rem; line-height:1; } .giftlist b{ display:block; font-size:.95rem; } .giftlist small{ font-size:.8rem; line-height:1.4; display:block; }
   @keyframes giftpop{ from{ opacity:0; transform:scale(.8); } } .confetti{ position:absolute; top:-30px; font-style:normal; font-size:20px; pointer-events:none; animation:confetti 2.4s ease-in both; } @keyframes confetti{ to{ transform:translateY(105vh) rotate(260deg); opacity:.7; } }
+  .askform{ display:flex; gap:8px; margin:8px 0; } .askform input{ flex:1; min-width:0; padding:10px 12px; background:#17231F; color:var(--text); border:1px solid var(--accent); border-radius:10px; font:500 16px/1.3 var(--sans); }
   .bondbar{ height:8px; margin:4px 0 8px; border-radius:4px; background:rgba(255,255,255,.12); overflow:hidden; } .bondbar i{ display:block; height:100%; background:var(--accent); }
   .shelf{ display:grid; grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); gap:6px; margin:8px 0; } .shelf button{ height:44px; font-size:1.3rem; background:#17231F; color:var(--text); border:1px solid var(--accent); border-radius:10px; cursor:pointer; } .shelf button:disabled{ background:none; border:1px dashed rgba(255,255,255,.22); cursor:default; }
   @media (max-height:700px){ #pingGift.opened .giftcat{ height:148px; } #pingGift.opened .giftlist li{ padding:7px 11px; margin-bottom:6px; } }
@@ -2935,6 +2936,7 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferr
 <script src="pingself.js"></script>
 <script src="ping3d.js"></script>
 <script src="pingguide.js"></script>
+<script src="pinghelp.js"></script>
 <script src="greet.js"></script>
 </body>
 </html>

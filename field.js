@@ -209,6 +209,7 @@ function openField(){
   opt('🕵️', 'The missing badge', caseDone('finale') ? 'Case closed. You know who did it.' : `Case ${casesSolved() + 1} of ${CASES.length}: ${nextCase().title}`, showCases);
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);
   fieldHead('Go places');
+  opt('❓', 'Ask Ping', '“BSides near Tampa.” “What is phishing?” Ask in your own words.', () => showAsk());
   opt('📍', 'Send Ping to fetch', 'A con, a club, a CTF. Ping runs there on the map.', showFetch);
   opt('🗿', 'Landmark hunt', `${landmarkCount()} of ${LANDMARKS.length} found. Solve the riddle, then go there.`, showLandmarks);
   opt('🚙', 'Road trips', `${tripsDone()} of ${TRIPS.length} finished. Landmarks that go well together.`, showTrips);

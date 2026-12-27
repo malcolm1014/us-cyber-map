@@ -87,7 +87,8 @@ let lookWas = lookNow(), lookTimer = 0;
 { const plain = refresh; refresh = function(){ plain(); clearTimeout(lookTimer); lookTimer = setTimeout(pingNoticeLook, 900); }; }
 function pingNoticeLook(){
   const now = lookNow(), x = searchRemark(lookWas, now); lookWas = now; if (!x || !pet.on || Q.cat.quiet || questOn || giftCard || pet.toy) return;
-  if (x.word){ pingDo(x.none ? 'oops' : 'perk', 1.8); pingCaption(x.t, 4); return; }
+  if (x.none){ pingRescue(); return; }
+  if (x.word){ pingDo('perk', 1.8); pingCaption(x.t, 4); return; }
   pingDo('perk', 2); if (isMobile() && document.body.classList.contains('mobile-list-active')){ pingCaption(fitText(x.t, 60), 4); return; }
   pingSay(x.t, [...(now.n ? [miniButton('📍 Show me one', () => pingFetch(x.kind))] : []), ...(x.cert ? [miniButton('📝 About it', () => { pingSayEl.hidden = true; openQuest(); showCert(x.cert); })] : [])]);
 }

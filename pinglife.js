@@ -235,7 +235,7 @@ function showPing(){
   if (today) fieldNote(`Ping found you something today: ${today.icon} ${today.name}. “${today.say}”`);
   if (pet.on) row(primary(miniButton('💚 Pet', () => { pingPet(); refresh(); })), ...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('💃 Dance', () => { pingDance(5); pingFloat('🎵'); }));
   else row(primary(miniButton('Bring out 3D Ping', () => { pingShow(true); showPing(); })));
-  row(miniButton('💬 Talk', showPingTalk), miniButton('📓 Diary', showDiary), miniButton('📍 Fetch', showFetch), miniButton('📖 Learn', showCoach));
+  row(primary(miniButton('❓ Ask me anything', () => showAsk())), miniButton('💬 Talk', showPingTalk), miniButton('📓 Diary', showDiary), miniButton('📍 Fetch', showFetch), miniButton('📖 Learn', showCoach));
   if (pet.on){ fieldHead('Offer a treat'); row(...TREATS.map(t => miniButton(`${t.icon} ${t.name}`, () => { pingFeed(t); refresh(); }))); }
   showWho();
   const refresh = () => { const top = questCard.scrollTop; if (!giftCard) showPing(); questCard.scrollTop = top; };

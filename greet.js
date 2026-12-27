@@ -6,7 +6,7 @@ const tourLines = small => [
   { t:'Each pin is a real place or event: a con, a school, a meetup, a workshop. Tap one for details. A circle with a number is a group of pins. Tap it to zoom in.' },
   { t:small ? 'Colors show the kind of place. Tap List at the bottom to search, or to pick what you see. In there, Explore has events by month and groups that go together.'
     : 'Colors show the kind of place. Use the side panel to search, or to pick what you see. Its Explore tab has events by month and groups that go together.' },
-  { t:'I live here, so I’ll follow you around. Stroke me for a purr, or tap me to play, to study, or to send me running to find you a place. Too much cat? Tap me, then More, and you can turn off my sound or hide me.', mood:'happy' },
+  { t:'I live here, so I’ll follow you around. Stroke me for a purr, or tap me to ask, study or fetch. Too much cat? Tap me, then More, and you can turn off my sound or hide me.', mood:'happy' },
   { t:'It’s also a game! Tap Play and choose a quest. You’ll open mystery doors, and there’s a real place behind each one. You can do that from your couch.' },
   { t:'Then take it outside. Check in at landmarks, cons and schools to earn points and badges. There’s also a daily puzzle, and two mysteries I need help with.' },
   { t:'Two tips. Dates and places change, so check the website before you travel. And your points stay in this browser, so make a backup code now and then.' },
@@ -19,7 +19,8 @@ function helloLines(){
   const lines = [{ t:first, mood:'happy' }], soon = con && `Coming up: ${con.name} in ${con.city}, ${fmtDates(con)}.`;
   const hey = awayLine(pingAway, TODAY_YMD), nick = pingNick(), told = recallLine(pingBook().told, TODAY_YMD);
   if (hey) lines.unshift({ t:(nick ? `${nick}! ` : '') + hey, mood:'happy' }); if (told && pingAway) lines.push({ t:told });
-  if (soon && soon.length <= CAT_MAX) lines.push({ t:soon, place:con });
+  const mine = savedSoon(); if (mine) lines.splice(1, 0, { t:savedLine(mine), place:mine });
+  if (soon && soon.length <= CAT_MAX && mine !== con) lines.push({ t:soon, place:con });
   return lines;
 }
 const greetable = search => !Q.cat.quiet && !Q.cat.said.nohello && !['pin', 'trail', 'net', 'play'].some(k => new URLSearchParams(search).has(k));
@@ -38,6 +39,7 @@ function greet(tour){
     if (suggestLoc){ if (!isMobile()) setPanelTab('explore'); return; }
     locBannerEl.classList.add('visible'); document.getElementById('lbYes').click();
   }));
+  opt('❓', 'Ask Ping a question', 'About places, events, or how to start.', () => { openQuest(); showAsk(); });
   opt('◈', 'Look around the map', 'I’ll be under Play if you need me.', go());
   row(...(tour ? [] : [miniButton('Take the tour', () => greet(true))]), miniButton('Don’t greet me', go(() => { Q.cat.said.nohello = 1; saveQuest(); })));
   if (tour){ Q.cat.said.tour = 1; Q.cat.said.welcome = 1; saveQuest(); }

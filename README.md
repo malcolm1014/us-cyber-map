@@ -56,6 +56,7 @@ statewide anchors are repeated here).
 | `pingself.js` | Who Ping is: temperament, tastes, quirk, opinions, diary, and what Ping remembers about the player. Grown from one saved number, so each player’s Ping differs |
 | `pingstudy.js` | Ping’s study cards, spaced out so they return before you forget. Settled facts only |
 | `pingguide.js` | Ping on the map: fetches places, visits pins, notices searches, and coaches toward a career path and certs |
+| `pinghelp.js` | Ask Ping (questions answered from the map’s own data, no AI), Ping’s curious questions, and help when a search finds nothing. Run `node scripts/check-help.js` |
 | `pinglife.js` | Ping’s cat life: friendship, treasures, captions, purring, the red dot game and handing over rewards |
 | `data.js` | **The only file you edit** to add/remove/fix resources |
 | `regions.js` | Generated region borders (5 US super-regions from state polygons) |
