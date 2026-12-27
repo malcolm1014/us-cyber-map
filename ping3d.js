@@ -269,8 +269,8 @@ function pingSay(text, buttons = [], ms = 4500){
 const PING_PURRS = ['Purrr.', 'That’s the spot.', 'Boop!', 'I was just about to do that.', 'Again!', 'You have good hands.', 'Where to next?', 'I like this map. I’m on it.'];
 function pingMenu(){
   const shut = fn => () => { pingSayEl.hidden = true; fn(); };
-  pingPet(); const gift = giftCard ? null : dailyFind(), again = fn => () => { fn(); pet.hushAt(9000); };
-  pingSay(gift ? `I found you something! ${gift.icon} ${gift.name}. ${gift.say}` : PING_PURRS[Math.floor(Math.random() * PING_PURRS.length)], [...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('🐟 Treat', again(pingTreat)), miniButton('💃 Dance', again(() => { pingDance(5); pingFloat('🎵'); })), miniButton('🐾 More', shut(() => { openQuest(); showPing(); }))]);
+  pingPet(); const tease = pingNotice('boops', 6, 12000), nick = pingNick(), told = Math.random() < .35 && recallLine(pingBook().told, TODAY_YMD), gift = giftCard ? null : dailyFind(), again = fn => () => { fn(); pet.hushAt(9000); };
+  pingSay(gift ? `I found you something! ${gift.icon} ${gift.name}. ${gift.say}` : tease || told || (nick && Math.random() < .3 ? `Hi, ${nick}!` : PING_PURRS[Math.floor(Math.random() * PING_PURRS.length)]), [...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('🐟 Treat', again(pingTreat)), miniButton('💬 Talk', shut(() => { openQuest(); showPingTalk(); })), miniButton('🐾 More', shut(() => { openQuest(); showPing(); }))]);
 }
 const pingRect = el => { if (!el || el.hidden) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? r : null; };
 const pingFree = () => { const small = isMobile(), W = innerWidth, H = innerHeight, bar = small && (pingRect(document.getElementById('credit-badge')) || pingRect(document.getElementById('mobileTabs'))); return small ? { l:46, r:W - 46, t:H * .34, b:(bar ? bar.top : H) - 8 } : { l:Math.min(document.getElementById('panel').getBoundingClientRect().right + 70, W - 200), r:W - 70, t:H * .34, b:H - 46 }; };
@@ -301,7 +301,7 @@ function pingPlan(now, place){
   if (now - pet.touched > 60000 && !pet.nap){ pet.nap = true; pet.plan = [['yawn', 1.9], ['circle', 2.4], ['sleep', Infinity]]; }
   if (!pet.plan.length){
     if (now < pet.next) return;
-    const r = pet.excite > .6 && m.play > .4 && m.energy > .3 ? { name:'hunt', steps:ROUTINES.hunt.steps(Math.random) } : nextRoutine(m, careTotal()); m.last = r.name; pet.plan = r.steps; pet.next = now + 1e9;
+    const r = pet.excite > .6 && m.play > .4 && m.energy > .3 ? { name:'hunt', steps:ROUTINES.hunt.steps(Math.random) } : nextRoutine(m, careTotal(), Math.random, pingLean()); if (r.name === pingMe().quirk) pingLearn('quirk'); m.last = r.name; pet.plan = r.steps; pet.next = now + 1e9;
     if (Math.random() < .08) pingCaption(hourThought(new Date().getHours()), 4);
   }
   const [act, a, how] = pet.plan.shift(); if (!pet.plan.length) pet.next = now + 2500 + Math.random() * 6500 + (act === 'go' || act === 'sleep' ? 0 : a * 1000);
@@ -325,7 +325,7 @@ function pingStroke(e, moved){
   const box = pingBox.getBoundingClientRect(), zone = touchZone(pingSpots(pet.pose), (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height), did = touchStep(pet.mind, zone, careTotal());
   if (pet.act === 'enough' && now < pet.until) return; pet.petAt = now;
   if (pet.act === did){ pet.until = now + 1800; pet.touched = now; } else pingDo(did, did === 'enough' ? 1.5 : 1.8);
-  pingCaptionFor(TOUCH_SAY[did], did === 'enough');
+  if (did === 'enough' || did === 'guard' || !pingSpotTouched(zone)) pingCaptionFor(TOUCH_SAY[did], did === 'enough');
   if (did === 'enough'){ pingHushSound(); if (pet.place === 'map'){ pet.plan = [['go', 'far', 'walk'], ['groom', 3]]; pet.next = now + 9000; } return; }
   if (did !== 'guard'){ pingNoise('purr'); if (now - pet.careAt > 6000){ pet.careAt = now; pingFloat('💚'); pingCare(); } }
 }
@@ -386,7 +386,7 @@ function pingMake(){
   /* Ping stops when a hand comes near. */
   pingHit.onpointerenter = () => { if (pet.place === 'map' && pet.moving && !pet.zoom){ pingStay(); pingDo('perk', 1.8); } };
   pingHit.onpointerleave = () => { lastAt = null; };
-  pingHit.onpointermove = e => { const step = lastAt ? Math.hypot(e.clientX - lastAt[0], e.clientY - lastAt[1]) : 0; lastAt = [e.clientX, e.clientY]; if (!moved){ if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 9) stroked = true; pingStroke(e, step); } if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > pingBox.offsetWidth * .3){ moved = true; pet.held = true; pet.act = ''; pet.plan = []; pingHushSound(); pingSayEl.hidden = true; pingCaptionFor('held', true); } if (moved){ pet.hx = e.clientX; pet.hy = e.clientY + pingBox.offsetWidth * .5; pet.touched = performance.now(); } };
+  pingHit.onpointermove = e => { const step = lastAt ? Math.hypot(e.clientX - lastAt[0], e.clientY - lastAt[1]) : 0; lastAt = [e.clientX, e.clientY]; if (!moved){ if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 9) stroked = true; pingStroke(e, step); } if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > pingBox.offsetWidth * .3){ moved = true; pet.held = true; pet.act = ''; pet.plan = []; pingHushSound(); pingSayEl.hidden = true; if (!pingNotice('lifted', 4, 60000)) pingCaptionFor('held', true); } if (moved){ pet.hx = e.clientX; pet.hy = e.clientY + pingBox.offsetWidth * .5; pet.touched = performance.now(); } };
   const drop = () => { from = null; if (!pet.held) return; pet.held = false; pingStay(); pingDo('jump', .75); pingCaptionFor('jump', true); };
   pingHit.onpointerup = drop; pingHit.onpointercancel = drop;
   pingHit.onclick = () => { if (moved || stroked){ moved = stroked = false; return; } const face = pet.place === 'talk' && questBody.querySelector('.catface'); if (face) face.click(); else pingMenu(); };
@@ -408,9 +408,9 @@ function pingListen(){
   let zoom = map.getZoom(), center = map.getCenter();
   /* Run the way the map is going, however it was moved. */
   map.on('move', () => { const c = map.getCenter(); if (map.getZoom() !== zoom){ center = c; return; } const a = map.latLngToContainerPoint(center), b = map.latLngToContainerPoint(c); const cap = v => Math.max(-.4, Math.min(.4, v)); pingMove(cap((b.x - a.x) / innerWidth * .9), cap((b.y - a.y) / innerHeight * .6)); center = c; });
-  map.on('zoomend', () => { const z = map.getZoom(); if (pet.on && !pet.moving && pet.place !== 'talk' && z !== zoom) z > zoom ? pingDo('jump', .75) : pingDo('wow', 1.1); zoom = z; });
+  map.on('zoomend', () => { const z = map.getZoom(); if (pet.on && !pet.moving && pet.place !== 'talk' && z !== zoom) z > zoom ? pingDo('jump', .75) : pingDo('wow', 1.1); zoom = z; pingNotice('spun', 9, 9000, 'wow'); });
   map.on('moveend', () => { center = map.getCenter(); setTimeout(pingTour, 500); });
-  map.on('popupopen', e => { const r = e.popup._data || e.popup._source && e.popup._source._data, say = r && PLACE_THOUGHTS[r.category]; pingSayEl.hidden = true; if (pet.place !== 'talk') setTimeout(() => { pingDo('perk', 2.6); if (say) pingCaption(pickFrom(say, cap.last), 4.5); }, 700); });
+  map.on('popupopen', e => { const r = e.popup._data || e.popup._source && e.popup._source._data, say = r && pingPlaceSay(r), love = r && r.category === pingMe().kind; pingSayEl.hidden = true; if (pet.place !== 'talk') setTimeout(() => { pingDo(love ? 'happy' : 'perk', 2.6); if (say) pingCaption(say, 4.5); }, 700); });
   /* A wrong answer gets a sorry face. */
   new MutationObserver(list => { if (list.some(m => m.target.classList && m.target.classList.contains('fieldmsg'))) { pingDo('oops', 1.6); pingCaptionFor('oops', true); } }).observe(questBody, { subtree:true, attributes:true, attributeFilter:['class'] });
 }

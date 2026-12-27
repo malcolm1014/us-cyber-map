@@ -53,6 +53,7 @@ statewide anchors are repeated here).
 | `greet.js` | Ping's tour on the first visit and hello after that. Update the tour when the map or game changes |
 | `ping3d.js` | 3D Ping: poses, dances, outfits, and where Ping goes on the page. Plain WebGL, no library |
 | `pingmind.js` | Ping’s moods, routines, reactions to touch, and small movements such as breathing, blinks and ear flicks. Numbers in, numbers out, so checks can run whole days of it |
+| `pingself.js` | Who Ping is: temperament, tastes, quirk, opinions, diary, and what Ping remembers about the player. Grown from one saved number, so each player’s Ping differs |
 | `pinglife.js` | Ping’s cat life: friendship, treasures, captions, purring, the red dot game and handing over rewards |
 | `data.js` | **The only file you edit** to add/remove/fix resources |
 | `regions.js` | Generated region borders (5 US super-regions from state polygons) |

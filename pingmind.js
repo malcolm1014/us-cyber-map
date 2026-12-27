@@ -37,9 +37,9 @@ const ROUTINES = {
   tail:{ want:m => m.play * m.energy * .45, steps:() => [['look', 1.2], ['chase', 2.4], ['shake', .7], ['groom', 2.5]] },
   itch:{ want:() => .25, steps:() => [['scratch', 2], ['shake', .7]] },
 };
-/* Pick what a cat in this mood would do, never the same thing twice in a row. */
-function nextRoutine(m, care, rnd = Math.random){
-  const all = Object.entries(ROUTINES).filter(([k]) => k !== m.last).map(([k, x]) => [k, Math.max(0, x.want(m, care))]); let n = rnd() * all.reduce((t, x) => t + x[1], 0);
+/* Pick what a cat in this mood would do, never the same thing twice in a row. lean is this cat's own taste, from pingself.js. */
+function nextRoutine(m, care, rnd = Math.random, lean = {}){
+  const all = Object.entries(ROUTINES).filter(([k]) => k !== m.last).map(([k, x]) => [k, Math.max(0, x.want(m, care)) * (lean[k] || 1)]); let n = rnd() * all.reduce((t, x) => t + x[1], 0);
   const pick = (all.find(x => (n -= x[1]) <= 0) || all[all.length - 1])[0]; m.last = pick; return { name:pick, steps:ROUTINES[pick].steps(rnd, care) };
 }
 

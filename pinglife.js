@@ -76,7 +76,6 @@ const CAPTIONS = {
   zoom:['ZOOMIES 💨', '3 a.m. energy ⚡', 'packets at full speed 💨'],
   sleep:['dreaming of DEF CON 💤', 'sleep mode 🌙', 'do not disturb 😴'],
   purr:['purrrrrr 💚', 'motor running 😻', '25 purrs a second 🎵'],
-  munch:['nom nom 🐟', 'chef’s kiss 😽', 'where’s the next one? 🍤'],
   bump:['bonk! That’s love 💚', 'you’re mine now 🐾'],
   held:['I can see my house from here! 🗺️', 'up! Up! 🙀', 'this is fine 😳'],
   jump:['nailed it 😼', 'cats always land 🐾'],
@@ -160,7 +159,7 @@ const capEl = document.createElement('div'); capEl.id = 'pingCap'; capEl.hidden 
 const cap = { until:0, next:0, last:'' };
 function pingCaption(text, secs = 3){ if (!pet.on || Q.cat.quiet || !text) return; const now = performance.now(); capEl.textContent = cap.last = text; capEl.hidden = false; cap.until = now + secs * 1000; cap.next = now + 9000; }
 /* Say what a new pose means, but not every single time. */
-function pingCaptionFor(act, sure){ const list = CAPTIONS[act]; if (list && (sure || performance.now() > cap.next)) pingCaption(pickFrom(list, cap.last)); }
+function pingCaptionFor(act, sure){ const list = CAPTIONS[act]; if (list && (sure || performance.now() > cap.next)) pingCaption(!sure && Math.random() < .35 ? selfCaption(cap.last) : pickFrom(list, cap.last)); }
 function pingCapPlace(now, size){
   if (capEl.hidden) return; if (now > cap.until || pet.place === 'talk' || !pingSayEl.hidden){ capEl.hidden = true; return; }
   const w = capEl.offsetWidth, h = capEl.offsetHeight, tools = pingRect(document.querySelector('.maptools-ctl')), base = tools && pet.x + w / 2 > tools.left - 6 ? tools.top : innerHeight - (isMobile() ? 66 : 6), under = pet.y + 4 + h < base && pet.place !== 'edge' && pet.place !== 'peek' && pet.place !== 'gift', y = under ? pet.y + 4 : pet.y - size * .68 - h;
@@ -176,7 +175,8 @@ function dailyFind(){
   earn(() => { Q.field.finds[f.id] = TODAY_YMD; }); return f;
 }
 function pingPet(){ pingDo(careTotal() >= 100 && Math.random() < .5 ? 'bump' : careTotal() >= 40 && Math.random() < .4 ? 'belly' : 'purr', 3.2); pingFloat('💚'); pingNoise('purr'); pingCare(); }
-function pingTreat(){ pingDo('munch', 3); pingFloat('🐟'); pingNoise('meow'); pingCaptionFor('munch', true); pingCare(); }
+/* Without a choice, Ping gets the favorite once you know it, and otherwise a surprise. */
+function pingTreat(){ const me = pingMe(); pingFeed(pingKnows('treat') ? TREATS.find(t => t.id === me.treat) : TREATS[Math.floor(Math.random() * TREATS.length)]); }
 
 /* ---- Page half: the red dot ---- */
 function pingPlay(){
@@ -233,8 +233,11 @@ function showPing(){
   fieldNote(nx ? `${nx.at - n} more to ${nx.name}. Petting, treats and games each count, up to ${CARE_DAILY} a day.` : 'You’re family. There’s nothing higher.');
   if (pet.on) fieldNote(`Right now: ${moodWord(pet.mind)}. Stroke Ping’s cheeks, chin or back with a finger or the mouse. The belly takes trust. Drag Ping away to pick up.`);
   if (today) fieldNote(`Ping found you something today: ${today.icon} ${today.name}. “${today.say}”`);
-  if (pet.on) row(primary(miniButton('💚 Pet', () => { pingPet(); refresh(); })), miniButton('🐟 Treat', () => { pingTreat(); refresh(); }), ...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('💃 Dance', () => { pingDance(5); pingFloat('🎵'); }));
+  if (pet.on) row(primary(miniButton('💚 Pet', () => { pingPet(); refresh(); })), ...(catPrefersStill() ? [] : [miniButton('🔴 Play', pingPlay)]), miniButton('💃 Dance', () => { pingDance(5); pingFloat('🎵'); }));
   else row(primary(miniButton('Bring out 3D Ping', () => { pingShow(true); showPing(); })));
+  row(miniButton('💬 Talk', showPingTalk), miniButton('📓 Diary', showDiary));
+  if (pet.on){ fieldHead('Offer a treat'); row(...TREATS.map(t => miniButton(`${t.icon} ${t.name}`, () => { pingFeed(t); refresh(); }))); }
+  showWho();
   const refresh = () => { const top = questCard.scrollTop; if (!giftCard) showPing(); questCard.scrollTop = top; };
   fieldHead(`Treasures: ${findsGot().length} of ${FINDS.length}`); fieldNote('Ping brings one a day, and one with every big reward. Tap one to learn about it.');
   const shelf = document.createElement('div'), about = document.createElement('p'); shelf.className = 'shelf'; about.className = 'fieldlog'; about.setAttribute('role', 'status'); about.hidden = true;

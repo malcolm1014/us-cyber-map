@@ -17,6 +17,8 @@ function helloLines(){
   const n = dailyStreak(), solved = !!Q.field.daily[TODAY_YMD], con = nextCon();
   const first = Q.run && Q.run.from && Q.run.stops.length ? 'Welcome back! Your quest is right where you left it.' : solved ? `Welcome back! Today’s puzzle is solved. That’s ${plural(n, 'day')} in a row.` : n ? `Welcome back! Solve today’s puzzle to keep your ${n}-day streak going.` : 'Welcome back! There’s a new puzzle today, if you want a quick one.';
   const lines = [{ t:first, mood:'happy' }], soon = con && `Coming up: ${con.name} in ${con.city}, ${fmtDates(con)}.`;
+  const hey = awayLine(pingAway, TODAY_YMD), nick = pingNick(), told = recallLine(pingBook().told, TODAY_YMD);
+  if (hey) lines.unshift({ t:(nick ? `${nick}! ` : '') + hey, mood:'happy' }); if (told && pingAway) lines.push({ t:told });
   if (soon && soon.length <= CAT_MAX) lines.push({ t:soon, place:con });
   return lines;
 }
