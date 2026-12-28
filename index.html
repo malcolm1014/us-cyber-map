@@ -94,6 +94,13 @@
   /* ============ MAP (full bleed) ============ */
   #map{ position:fixed; inset:0; background:var(--bg); }
   .leaflet-container{ font-family:var(--sans); }
+  /* Depth: the edges of the view fall into shadow. Terrain itself is drawn in terrain.js. */
+  .leaflet-maplabels-pane{ pointer-events:none; }
+  body.textured #map::after{
+    content:""; position:absolute; inset:0; z-index:401; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(3,6,12,.5) 100%);
+  }
+  body.textured.lightmap #map::after{ background:radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(40,55,80,.24) 100%); }
   .leaflet-control-zoom a{
     background:var(--glass) !important; color:var(--muted) !important;
     border:none !important; backdrop-filter:blur(10px);
@@ -401,6 +408,12 @@
     transition:transform .15s ease;
   }
   .pin:hover{ transform:scale(1.35); }
+  /* Raised bead: light from the top left, shadow on the ground to the lower right, to match the terrain. */
+  body.textured .pin{
+    background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.85) 0 8%, rgba(255,255,255,.18) 34%, transparent 55%),
+               radial-gradient(circle at 70% 78%, rgba(0,0,0,.42), transparent 62%), var(--pc);
+  }
+  body.textured .pin:not(.ongoing){ box-shadow:0 0 0 1px rgba(7,11,18,.6), 2px 4px 5px 1px rgba(0,0,0,.6), 0 0 10px 0 var(--pc); }
   /* Ongoing con — gold + pulsing ring, --pc is set to var(--gold) for these */
   .pin.ongoing{ animation:pinpulse 1.8s ease-in-out infinite; }
   @keyframes pinpulse{
@@ -426,6 +439,13 @@
             mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   }
   .cluster:hover{ transform:scale(1.12); }
+  /* A coin, or a stack of them for bigger groups (--lift is set in iconCreateFunction). */
+  body.textured .cluster{
+    backdrop-filter:none; text-shadow:0 1px 2px #000;
+    background:radial-gradient(circle at 34% 26%, #33435C, #162133 48%, #0A0F19 100%);
+    box-shadow:0 0 0 3px #0A0F19, 0 calc(var(--lift,2) * 1px + 3px) 0 2px #27364D, 0 calc(var(--lift,2) * 1px + 4px) 0 3px #070B12,
+               3px calc(var(--lift,2) * 1px + 9px) 12px 3px rgba(0,0,0,.55), inset 0 1px 1px rgba(255,255,255,.28);
+  }
 
   /* ============ MOBILE TAB BAR (Map / List) ============
      Replaces the old always-open 54vh bottom sheet, which permanently ate
@@ -1036,6 +1056,7 @@
 
 <!-- Resource rows live in data.js; state-accurate region borders in regions.js. -->
 <script src="regions.js"></script>
+<script src="terrain.js"></script>
 <script src="data.js"></script>
 <script>
 const OPENED_WITH = location.search;   // syncUrl() rewrites the address later
@@ -1377,12 +1398,16 @@ function flyToBounds(bounds, opts={}){
    Esri's Dark Gray Canvas is free/keyless for reasonable use — two stacked
    layers (base color + labels, shipped as separate services), with a
    fallback to plain OpenStreetMap tiles if Esri starts erroring outright. */
+/* Place names get their own pane, above whichever ground is showing. */
+map.createPane('maplabels').style.zIndex = 230;
+const TERRAIN_CREDIT = '© Esri, USGS, NOAA, GEBCO';
+const terrainDark = new TerrainLayer('dark', { attribution:TERRAIN_CREDIT, maxZoom:16 }), terrainLight = new TerrainLayer('light', { attribution:TERRAIN_CREDIT, maxZoom:16 });
 const esriBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
   attribution:'© Esri', maxZoom:16, maxNativeZoom:16
-}).addTo(map);
+});
 const esriRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-  attribution:'© Esri', maxZoom:16, maxNativeZoom:16
-}).addTo(map);
+  pane:'maplabels', attribution:'© Esri', maxZoom:16, maxNativeZoom:16
+});
 /* Light-mode counterpart to the dark tiles above — same provider (Esri),
    same keyless/free tier, same two-layer (base + labels) shape, so it needs
    no new attribution or credential management. Not added to the map by
@@ -1391,7 +1416,7 @@ const esriLightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/s
   attribution:'© Esri', maxZoom:16, maxNativeZoom:16
 });
 const esriLightRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-  attribution:'© Esri', maxZoom:16, maxNativeZoom:16
+  pane:'maplabels', attribution:'© Esri', maxZoom:16, maxNativeZoom:16
 });
 
 /* Place names: once a zoom settles, drop tiles left over from other zoom
@@ -1403,7 +1428,7 @@ let esriTileErrors = 0, fellBackToOsm = false;
 function fallBackToOsmTiles(){
   if (fellBackToOsm) return;
   fellBackToOsm = true;
-  [esriBase, esriRef, esriLightBase, esriLightRef].forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
+  [esriBase, esriRef, esriLightBase, esriLightRef, terrainDark, terrainLight].forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution:'© OpenStreetMap contributors', maxZoom:19
   }).addTo(map);
@@ -1416,6 +1441,9 @@ function fallBackToOsmTiles(){
 [esriBase, esriRef, esriLightBase, esriLightRef].forEach(layer => layer.on('tileerror', () => {
   if (++esriTileErrors > 8) fallBackToOsmTiles();
 }));
+/* If terrain keeps failing, try the plain map before giving up on Esri. */
+let terrainErrors = 0;
+[terrainDark, terrainLight].forEach(layer => layer.on('tileerror', () => { if (++terrainErrors > 8 && textured && !fellBackToOsm){ textured = false; drawTexture(); restyleRegions(); } }));
 
 /* ============ MAP TOOLS CONTROL (legend + light/dark tile toggle) ============ */
 const MapTools = L.Control.extend({
@@ -1424,6 +1452,7 @@ const MapTools = L.Control.extend({
     const c = L.DomUtil.create('div', 'maptools-ctl');
     c.innerHTML = `
       <button id="tileThemeToggle" type="button"></button>
+      <button id="textureToggle" type="button"></button>
       <button id="legendToggle" type="button" aria-expanded="false" aria-controls="legendBody">
         <span aria-hidden="true">🎨</span> Legend
       </button>
@@ -1449,6 +1478,18 @@ legendToggleBtn.onclick = () => {
   legendToggleBtn.setAttribute('aria-expanded', String(willOpen));
 };
 
+/* Terrain, region textures and raised pins. On unless the visitor turns it off or asks for less data. */
+const TEXTURE_KEY = 'uscm_texture';
+let textured = (() => {
+  let saved = null; try { saved = localStorage.getItem(TEXTURE_KEY); } catch(e){ /* private mode */ }
+  return saved ? saved === 'on' : !(navigator.connection && navigator.connection.saveData);
+})();
+/* Show the ground and place names for the current theme, textured or plain, and take the rest away. */
+function drawGround(){
+  if (fellBackToOsm) return;
+  const light = document.body.classList.contains('lightmap'), want = [textured ? (light ? terrainLight : terrainDark) : (light ? esriLightBase : esriBase), light ? esriLightRef : esriRef];
+  [terrainDark, terrainLight, esriBase, esriLightBase, esriRef, esriLightRef].forEach(l => { if (want.includes(l)) l.addTo(map); else map.removeLayer(l); });
+}
 const tileThemeBtn = document.getElementById('tileThemeToggle');
 const TILE_THEME_KEY = 'uscm_tileTheme';
 function getTileTheme(){
@@ -1458,8 +1499,8 @@ function getTileTheme(){
 function applyTileTheme(theme){
   if (fellBackToOsm) return;   // Esri's down entirely — nothing to switch between
   const showLight = theme === 'light';
-  [esriBase, esriRef].forEach(l => showLight ? map.removeLayer(l) : l.addTo(map));
-  [esriLightBase, esriLightRef].forEach(l => showLight ? l.addTo(map) : map.removeLayer(l));
+  document.body.classList.toggle('lightmap', showLight);
+  drawGround();
   tileThemeBtn.innerHTML = showLight
     ? '<span aria-hidden="true">🌙</span> Dark map'
     : '<span aria-hidden="true">☀</span> Light map';
@@ -1468,28 +1509,62 @@ function applyTileTheme(theme){
 tileThemeBtn.onclick = () => applyTileTheme(getTileTheme() === 'light' ? 'dark' : 'light');
 applyTileTheme(getTileTheme());
 
+const textureBtn = document.getElementById('textureToggle');
+function drawTexture(){
+  document.body.classList.toggle('textured', textured);
+  drawGround();
+  textureBtn.innerHTML = textured ? '<span aria-hidden="true">▱</span> Flat map' : '<span aria-hidden="true">⛰</span> Textured map';
+}
+drawTexture();
+/* One small repeating drawing per region, in that region's color: city blocks, waves, plowed rows,
+   mesas and mountain contours. Tiles meet at their edges, so every line must leave where it enters. */
+const REGION_ART = {
+  1:{ w:28, h:28, d:'M0 7H28M0 21H28M7 0V7M21 7V21M7 21V28' },
+  2:{ w:32, h:16, d:'M0 4Q8 -2 16 4T32 4M0 12Q8 6 16 12T32 12' },
+  3:{ w:24, h:24, d:'M0 24L24 0M-6 6L6 -6M18 30L30 18M-6 18L18 -6M6 30L30 6' },
+  4:{ w:40, h:20, d:'M0 14H8L12 5H24L28 14H40M0 19H40' },
+  5:{ w:36, h:24, d:'M0 20L9 8L15 15L24 3L36 20M5 20L9 14L13 20M18 20L24 11L31 20' },
+};
+function regionTexture(id, color){
+  const art = REGION_ART[id], k = L.Browser.retina ? 2 : 1, c = document.createElement('canvas'); c.width = art.w * k; c.height = art.h * k;
+  const x = c.getContext('2d'); if (!x) return color;
+  x.scale(k, k); x.strokeStyle = x.fillStyle = color; x.globalAlpha = .28; x.fillRect(0, 0, art.w, art.h);
+  x.globalAlpha = 1; x.lineWidth = .9; x.stroke(new Path2D(art.d));
+  const p = x.createPattern(c, 'repeat'); /* match the screen, so nothing is resized on a redraw */ if (k > 1) p.setTransform(new DOMMatrix().scale(1 / k)); return p;
+}
+
 /* Region polygons — county-accurate MultiPolygons from regions.js */
-const regionLayers = {};
+const regionLayers = {}, regionGlow = {};
 let activeRegion = null;
 for (const f of REGION_GEO.features){
   const id = f.properties.region, r = REGIONS[id];
+  r.texture = regionTexture(id, r.color);
+  regionGlow[id] = L.geoJSON(f, { interactive:false, style:{ color:r.color, weight:9, opacity:textured ? .13 : 0, fill:false } }).addTo(map);
   regionLayers[id] = L.geoJSON(f, {
-    style:{ color:r.color, weight:1.4, opacity:.75, fillColor:r.color, fillOpacity:.05 }
+    style:{ color:r.color, weight:1.4, opacity:.75, fillColor:textured ? r.texture : r.color, fillOpacity:regionFill(id) }
   }).addTo(map)
     .on('click', () => selectRegion(id))
-    .on('mouseover', function(){ if (activeRegion === null) this.setStyle({ fillOpacity:.12 }); })
+    .on('mouseover', function(){ if (activeRegion === null) this.setStyle({ fillOpacity:textured ? regionFill(id) * 1.7 : .12 }); })
     .on('mouseout',  function(){ this.setStyle({ fillOpacity: regionFill(id) }); });
 }
 function regionFill(id){
+  /* Patterns fade as you zoom in, so they never hide the ground. */
+  if (textured) return (activeRegion === null ? .22 : id === activeRegion ? .12 : .05) * (map.getZoom() <= 5 ? 1 : map.getZoom() <= 7 ? .55 : .25);
   if (activeRegion === null) return .05;
   return id === activeRegion ? .02 : .01;
 }
 function restyleRegions(){
   for (const [id, layer] of Object.entries(regionLayers)){
     const dim = activeRegion !== null && Number(id) !== activeRegion;
-    layer.setStyle({ fillOpacity:regionFill(Number(id)), opacity:dim ? .25 : .75 });
+    layer.setStyle({ fillColor:textured ? REGIONS[id].texture : REGIONS[id].color, fillOpacity:regionFill(Number(id)), opacity:dim ? .25 : .75 });
+    regionGlow[id].setStyle({ opacity:!textured ? 0 : dim ? .04 : .13 });
   }
 }
+map.on('zoomend', () => { if (textured) restyleRegions(); });
+textureBtn.onclick = () => {
+  textured = !textured; drawTexture(); restyleRegions();
+  try { localStorage.setItem(TEXTURE_KEY, textured ? 'on' : 'off'); } catch(e){ /* private mode: lasts for this visit */ }
+};
 
 /* State polygons — drawn on top of the active region only */
 let activeState = null;
@@ -1576,7 +1651,7 @@ const clusters = L.markerClusterGroup({
     }).join(', ');
     return L.divIcon({
       className:'', iconSize:[size, size],
-      html:`<div class="cluster" style="width:${size}px;height:${size}px;--ring:conic-gradient(${ring})">${n}</div>`
+      html:`<div class="cluster" style="width:${size}px;height:${size}px;--lift:${n < 10 ? 1 : n < 50 ? 3 : n < 200 ? 5 : 8};--ring:conic-gradient(${ring})">${n}</div>`
     });
   }
 });

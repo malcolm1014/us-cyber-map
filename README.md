@@ -32,6 +32,8 @@ statewide anchors are repeated here).
   Black Hat and DEF CON) shown as one trip, with one-tap calendar export.
 - **Networks** — see every local DEF CON group, 2600 meeting or OWASP
   chapter and the national event it leads to.
+- **Terrain and texture** — shaded relief, sea floor, a pattern for each region and
+  raised pins. “Flat map” turns it off; it starts off when the browser asks to save data.
 - **Next 12 months** — event counts by month that double as a filter.
 
 ## Files
@@ -39,6 +41,7 @@ statewide anchors are repeated here).
 | File | What it is |
 |---|---|
 | `index.html` | The whole app — Leaflet + markercluster from CDN, no build step, no API keys |
+| `terrain.js` | The textured ground: base map, sea floor and shaded relief, blended once per tile. Run `node scripts/check-terrain.js` |
 | `quest.js` | Quest mode — the discovery game. Reads `data.js`; progress is kept only in the visitor's browser |
 | `cat.js` | Ping, the quest cat — click-through messages, community lessons and what's nearby. Lessons must be true and checkable; keep each message under `CAT_MAX` characters |
 | `landmarks.js` | Places for the real-world game, grouped into collections. Each must be real, open to the public and safe to stop at; run `node scripts/check-field.js` after editing |

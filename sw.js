@@ -1,7 +1,7 @@
 /* Service worker for offline support — bump CACHE_VERSION on any deploy that
    changes cached files (data.js updates especially) so the activate handler
    purges the old cache instead of stranding visitors on stale data. */
-const CACHE_VERSION = 'uscm-v24';
+const CACHE_VERSION = 'uscm-v25';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const TILE_CACHE = `${CACHE_VERSION}-tiles`;
 
@@ -9,6 +9,7 @@ const SHELL_FILES = [
   './',
   './index.html',
   './regions.js',
+  './terrain.js',
   './data.js',
   './cat.js',
   './landmarks.js',
@@ -77,7 +78,7 @@ function isTileRequest(url){
 function isShellRequest(url){
   if (url.origin !== self.location.origin) return false;
   const last = url.pathname.split('/').pop();
-  return ['', 'index.html', 'data.js', 'cat.js', 'landmarks.js', 'field.js', 'story.js', 'signal.js', 'trips.js', 'legends.js', 'daily.js', 'conday.js', 'backup.js', 'greet.js', 'ping3d.js', 'pinglife.js', 'pingself.js', 'pingstudy.js', 'pingguide.js', 'pinghelp.js', 'quest.js', 'regions.js', 'manifest.json', 'version.json'].includes(last);
+  return ['', 'index.html', 'data.js', 'cat.js', 'landmarks.js', 'field.js', 'story.js', 'signal.js', 'trips.js', 'legends.js', 'daily.js', 'conday.js', 'backup.js', 'greet.js', 'ping3d.js', 'pinglife.js', 'pingself.js', 'pingstudy.js', 'pingguide.js', 'pinghelp.js', 'quest.js', 'regions.js', 'terrain.js', 'manifest.json', 'version.json'].includes(last);
 }
 
 /* Returns the versioned-file key ('./data.js' or './regions.js') if this
@@ -119,7 +120,8 @@ self.addEventListener('fetch', event => {
   if (isTileRequest(url)){
     event.respondWith(
       caches.open(TILE_CACHE).then(async cache => {
-        const cached = await cache.match(req);
+        /* Terrain reads its tiles' pixels, which a stored opaque copy doesn't allow, so skip those. */
+        const hit = await cache.match(req), cached = hit && hit.type === 'opaque' && req.mode === 'cors' ? null : hit;
         const network = fetch(req).then(res => {
           /* Tile <img> loads are browser-issued as mode:'no-cors', so even a
              CORS-friendly server (Esri's is) comes back as an opaque
