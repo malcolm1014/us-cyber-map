@@ -51,7 +51,7 @@ function searchRemark(was, now){
 const PATH_FETCH = { defender:'topic:blueteam', ethical:'ctf', detective:'topic:forensics', signals:'radio', scholar:'club', builder:'beginner' };
 /* A first cert for each path. These are the map's own cert entries. */
 const PATH_CERT = { defender:'securityplus', ethical:'pentestplus', detective:'chfi', signals:'networkplus', scholar:'cc', builder:'cc' };
-const coachPath = () => PATHS.find(p => p.id === Q.field.ping.goal) || null, coachStep = p => p.steps.find(s => !s.ok()) || null;
+const coachPath = () => PATHS.find(p => p.id === Q.field.ping.goal) || null, coachStep = p => pathDone(p) ? null : p.steps.find(s => !s.ok()) || null;
 
 /* ---- Page half: fetching ---- */
 const fetched = { seen:new Set(), kind:'', id:0 };

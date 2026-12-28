@@ -22,7 +22,7 @@ function cleanSave(x){
   return { found:pick(s.found, goodPlace, dateOnly), been:pick(s.been, goodPlace, dateOnly), wins:pick(s.wins, k => QUESTS.some(q => q.key === k), dateOnly),
     favorites:Array.isArray(s.favorites) ? s.favorites.filter(k => typeof k === 'string' && goodPlace(k)).slice(0, 10000) : [],
     cat:{ learned:dates(c.learned), said:pick(c.said, goodKey, v => v ? 1 : undefined) },
-    field:{ sets:pick(f.sets, goodKey, v => v === 'earlier' ? v : dateOnly(v)), trips:dates(f.trips), certs:dates(f.certs), degrees:dates(f.degrees), solved:dates(f.solved), cases:dates(f.cases),
+    field:{ sets:pick(f.sets, goodKey, v => v === 'earlier' ? v : dateOnly(v)), trips:dates(f.trips), paths:dates(f.paths), ...(isObj(f.paths) && !f.oldPaths ? {} : { oldPaths:1 }), certs:dates(f.certs), degrees:dates(f.degrees), solved:dates(f.solved), cases:dates(f.cases),
       stamps:pick(f.stamps, goodPlace, v => isObj(v) && goodDate(v.on) ? { on:v.on, ...(v.photo ? { photo:1 } : {}) } : undefined),
       missions:pick(f.missions, k => /^\d{1,6}:[a-z0-9]{1,20}$/i.test(k), dateOnly),
       signal:pick(f.signal, goodKey, (v, k) => { if (!isObj(v)) return undefined; const at = typeof v.at === 'string' && goodPlace(v.at) ? v.at : '', o = {}; if (k !== 'end' && !at) return undefined; if (at) o.at = at; if (goodDate(v.solved)) o.solved = v.solved; if (v.note) o.note = goodText(v.note, 280); return o; }),
@@ -50,7 +50,7 @@ function mergeSaves(a, b){
   const pals = new Map(); [...A.friends, ...B.friends].forEach(p => { if (!pals.has(p.name) || pals.get(p.name).total < p.total) pals.set(p.name, p); });
   return { found:d(a.found, b.found), been:d(a.been, b.been), wins:d(a.wins, b.wins), favorites:[...new Set([...a.favorites, ...b.favorites])],
     cat:{ learned:d(a.cat.learned, b.cat.learned), said:{ ...a.cat.said, ...b.cat.said } },
-    field:{ sets:d(A.sets, B.sets), trips:d(A.trips, B.trips), certs:d(A.certs, B.certs), degrees:d(A.degrees, B.degrees), solved:d(A.solved, B.solved), cases:d(A.cases, B.cases), missions:d(A.missions, B.missions),
+    field:{ sets:d(A.sets, B.sets), trips:d(A.trips, B.trips), paths:d(A.paths, B.paths), ...(A.oldPaths || B.oldPaths ? { oldPaths:1 } : {}), certs:d(A.certs, B.certs), degrees:d(A.degrees, B.degrees), solved:d(A.solved, B.solved), cases:d(A.cases, B.cases), missions:d(A.missions, B.missions),
       stamps:joinBy(A.stamps, B.stamps, (x, y) => ({ on:firstDate(x.on, y.on), ...(x.photo || y.photo ? { photo:1 } : {}) })),
       signal:joinBy(A.signal, B.signal, (x, y) => { const best = worth(y) > worth(x) ? y : x, note = best.note || x.note || y.note; return note ? { ...best, note } : best; }),
       legends:joinBy(A.legends, B.legends, (x, y) => y.pts > x.pts ? y : x), hints:joinBy(A.hints, B.hints, Math.max), daily:{ ...A.daily, ...B.daily },

@@ -50,7 +50,7 @@ const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
   const sets = o(x.sets), trips = o(x.trips);
   if (x.roster !== 2) oldSets(o(x.stamps)).forEach(k => { sets[k] = sets[k] || 'earlier'; });
-  return { roster:2, sets, trips, stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping), study:o(x.study) };
+  return { roster:2, sets, trips, paths:o(x.paths), ...(f && (x.oldPaths || !x.paths) ? { oldPaths:1 } : {}), stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping), study:o(x.study) };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
@@ -126,6 +126,7 @@ const weeklyMissions = () => MISSIONS.map((list, i) => {
 function settleMissions(){
   setsDone().forEach(k => { Q.field.sets[k] = Q.field.sets[k] || TODAY_YMD; });
   TRIPS.filter(tripDone).forEach(t => { Q.field.trips[t.id] = Q.field.trips[t.id] || TODAY_YMD; });
+  settlePaths();
   const w = weekOf(TODAY_YMD);
   weeklyMissions().forEach(m => { const k = w + ':' + m.id; if (!Q.field.missions[k] && m.n() >= m.goal) Q.field.missions[k] = TODAY_YMD; });
 }

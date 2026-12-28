@@ -140,13 +140,15 @@ const nextCase = (list = CASES) => list.find(c => !caseDone(c.id));
 const caseRight = (c, reply) => c.options ? reply === c.pick : normal(reply) === normal(c.answer);
 
 /* Career paths: goals that already count elsewhere, put in an order that builds a person.
-   Steps tick themselves. go names the screen that helps with the step. */
+   Steps tick themselves. go names the screen that helps with the step.
+   A finished path is recorded, so new steps never take it away. Mark new steps added:1 (see oldPathDone). */
 const hasCert = (...ids) => ids.some(c => Q.field.certs[c]), talked = (...kinds) => Q.field.people.some(p => kinds.includes(p.kind));
 const learnedAll = (...ids) => ids.every(id => Q.cat.learned[id]), cracked = (...ids) => ids.every(id => Q.field.solved[id]);
 const stampedKind = (...cats) => cats.some(c => stampedOf(c) >= 1);
 const PATHS = [
   { id:'defender', icon:'🛡️', name:'Defender', line:'Watch the network. Catch the break-in.', steps:[
     { text:'Solve “The urgent email” and “The door left open”', go:'cases', ok:() => caseDone('mail') && caseDone('log') },
+    { added:1, text:'Finish The Night Shift', go:'night', ok:() => caseDone('nend') },
     { text:'Learn Ping’s lesson on social engineering', go:'ping', ok:() => learnedAll('social') },
     { text:'Check in at a meetup', go:'checkin', ok:() => stampedKind('meetup') },
     { text:'Talk with someone who hires', go:'people', ok:() => talked('hiring') },
@@ -154,11 +156,13 @@ const PATHS = [
   { id:'ethical', icon:'🗝️', name:'Ethical hacker', line:'Break things, with permission, to make them safer.', steps:[
     { text:'Learn “The one big rule” and “If you find a bug”', go:'ping', ok:() => learnedAll('permission', 'disclose') },
     { text:'Solve “What’s listening?” and “The unlocked drawer”', go:'cases', ok:() => caseDone('port') && caseDone('ethics') },
+    { added:1, text:'Solve “The odd search” and “Too many keys” in The Night Shift', go:'night', ok:() => caseDone('nquery') && caseDone('nperm') },
     { text:'Crack Base sixteen and Not really encrypted', go:'ciphers', ok:() => cracked('hex', 'base64') },
     { text:'Talk with a CTF player', go:'people', ok:() => talked('player') },
     { text:'Earn PenTest+, CEH, GPEN or OSCP', go:'skills', ok:() => hasCert('pentestplus', 'ceh', 'gpen', 'oscp') } ] },
   { id:'detective', icon:'🔎', name:'Digital detective', line:'Every file tells a story.', steps:[
     { text:'Solve “The changed file”, “The photo that talked” and “Whose clock?”', go:'cases', ok:() => ['hash', 'photo', 'time'].every(caseDone) },
+    { added:1, text:'Solve “The overdue notice” and “The strange family tree” in The Night Shift', go:'night', ok:() => caseDone('nfile') && caseDone('ntree') },
     { text:'Crack 5 ciphers', go:'ciphers', ok:() => CIPHERS.filter(c => Q.field.solved[c.id]).length >= 5 },
     { text:'Find a landmark in “Codes and spies”', go:'landmarks', ok:() => setFound('code') >= 1 },
     { text:'Talk with a speaker after their talk', go:'people', ok:() => talked('speaker') },
@@ -182,7 +186,11 @@ const PATHS = [
     { text:'Help 2 people who are newer than you', go:'people', ok:() => Q.field.people.filter(p => p.kind === 'newer').length >= 2 },
     { text:'Add a friend to your scoreboard', go:'board', ok:() => Q.field.friends.length >= 1 } ] },
 ];
-const stepsDone = p => p.steps.filter(s => s.ok()).length, pathDone = p => stepsDone(p) === p.steps.length;
+const stepsDone = p => p.steps.filter(s => s.ok()).length;
+/* oldPaths marks a save from before paths were recorded (December 2026): it's judged by the steps it had then. */
+const oldPathDone = p => p.steps.every(s => s.added || s.ok());
+const pathDone = p => !!Q.field.paths[p.id] || stepsDone(p) === p.steps.length || !!Q.field.oldPaths && oldPathDone(p);
+function settlePaths(){ PATHS.filter(pathDone).forEach(p => { Q.field.paths[p.id] = Q.field.paths[p.id] || TODAY_YMD; }); delete Q.field.oldPaths; }
 function storyPoints(){
   return { cases:SERIES.flatMap(s => s.cases).filter(c => caseDone(c.id)).reduce((n, c) => n + casePoints(c), 0), paths:PATHS.filter(pathDone).length * PATH_POINTS };
 }
@@ -194,7 +202,7 @@ FIELD_BADGES.push(
   ...PATHS.map(p => ({ icon:p.icon, name:p.name, how:'Finish the ' + p.name + ' path', ok:() => pathDone(p) })));
 
 /* ---- Page half ---- */
-const STORY_GO = { cases:() => showCases(), ping:() => askPing(), checkin:() => checkIn(), people:() => showPeople(), skills:() => showSkills(), ciphers:() => showCiphers(), landmarks:() => showLandmarks(), board:() => showBoard() };
+const STORY_GO = { cases:() => showCases(), night:() => showCases(SERIES[1]), ping:() => askPing(), checkin:() => checkIn(), people:() => showPeople(), skills:() => showSkills(), ciphers:() => showCiphers(), landmarks:() => showLandmarks(), board:() => showBoard() };
 function showCases(s = SERIES[0]){
   screen(s.name, s.intro);
   const next = nextCase(s.cases);
