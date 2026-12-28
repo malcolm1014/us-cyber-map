@@ -60,9 +60,83 @@ const CASES = [
     hint:'The two words are BE and CURIOUS. For each letter of the message, count back by the matching letter of the key: A is 0, B is 1, C is 2.',
     why:'It was warm. It was shiny. I sat on it. Case closed! And you read logs, links, hashes and hidden data to catch me. Those are real skills. I’m so proud I could purr.' },
 ];
+/* The second couch mystery. Its nine letters make a keyword cipher's key. `src` is where the advice comes from. */
+const NIGHT = [
+  { id:'nmfa', letter:'S', title:'The midnight prompts', skill:'Stopping a sign-in attack',
+    story:'The town library asked us to watch its computers tonight. I brought snacks. Just before midnight, the librarian’s phone started buzzing.',
+    evidence:'23:51  Sign-in request   DENIED\n23:52  Sign-in request   DENIED\n23:52  Sign-in request   DENIED\n23:53  Sign-in request   DENIED\n23:54  Sign-in request   APPROVED',
+    ask:'They weren’t signing in. What should they have done at the first one?', options:['Tap Approve so the buzzing stops', 'Tap Deny, change the password and tell the tech team', 'Switch the phone off and go to sleep'], pick:1,
+    src:'https://www.cisa.gov/news-events/alerts/2022/10/31/cisa-releases-guidance-phishing-resistant-and-numbers-matching',
+    why:'A request you didn’t start can mean someone already has your password. They keep asking until you’re tired enough to tap yes. It’s called push bombing, and reporting it early stops it.' },
+  { id:'nfile', letter:'T', title:'The overdue notice', skill:'Spotting a disguised file',
+    story:'Someone is in the librarian’s account now, and is sending files to the rest of the staff.',
+    evidence:'A  overdue-list.pdf\nB  overdue-notice.pdf.exe\nC  book-fair-photo.jpg',
+    ask:'Which one is a program in disguise?', options:['A', 'B', 'C'], pick:1,
+    src:'https://attack.mitre.org/techniques/T1036/007/',
+    why:'Only the last ending counts, and .exe is a program. Windows can hide that part, so people see “overdue-notice.pdf”. Turn on “File name extensions” to see the whole name.' },
+  { id:'ntree', letter:'A', title:'The strange family tree', skill:'Reading a process tree',
+    story:'At the front desk, somebody opened a form. This shows which program started which.',
+    evidence:'explorer.exe\n ├─ chrome.exe\n └─ winword.exe  overdue-form.docm\n     └─ powershell.exe',
+    ask:'What looks wrong here?', options:['The desktop started Chrome', 'The desktop started Word', 'Word started PowerShell'], pick:2,
+    src:'https://attack.mitre.org/techniques/T1059/001/',
+    why:'Word is for writing. PowerShell runs commands. A document that starts PowerShell is probably running a hidden script, so defenders set alarms for exactly this.' },
+  { id:'nbeat', letter:'Y', title:'The steady heartbeat', skill:'Finding a beacon',
+    story:'Something in the building keeps calling out. People are messy. Machines keep time.',
+    evidence:'00:10:00  desk2  203.0.113.50\n00:11:42  kids1  192.0.2.10\n00:15:00  desk2  203.0.113.50\n00:16:05  kids1  192.0.2.31\n00:20:00  desk2  203.0.113.50\n00:25:00  desk2  203.0.113.50\n00:31:19  kids1  192.0.2.10',
+    ask:'Which computer is calling home on a timer?', answer:'desk2',
+    hint:'Look at the gaps between the times. Whose gaps are always the same?',
+    src:'https://attack.mitre.org/tactics/TA0011/',
+    why:'desk2 calls the same address every 5 minutes. That’s called beaconing: the bad program is asking for orders. Some honest programs keep time too, so check what it is before you panic.' },
+  { id:'nplug', letter:'A', title:'Pull which plug?', skill:'Containing an attack',
+    story:'We know it’s desk2. The librarian has one hand on the power button. Quick, what do we say?',
+    evidence:'desk2\n  power     ON\n  network   CONNECTED\n  beacon    every 5 minutes',
+    ask:'What comes first?', options:['Take it off the network', 'Erase everything on it', 'Leave it until the morning'], pick:0,
+    src:'https://www.cisa.gov/stopransomware/ive-been-hit-ransomware',
+    why:'Off the network, it can’t spread or take orders. Leaving it on keeps clues that vanish without power. The official advice is to switch it off only if you can’t disconnect it.' },
+  { id:'nquery', letter:'L', title:'The odd search', skill:'Spotting SQL injection',
+    story:'With desk2 cut off, our visitor tries the library’s public website. Here are four searches of the book catalog.',
+    evidence:'1  search?q=cats\n2  search?q=dune book 2\n3  search?q=\' OR \'1\'=\'1\n4  search?q=ping pong',
+    ask:'Which number is trying to trick the database?', answer:'3',
+    hint:'Which one isn’t something you’d look for in a library?',
+    src:'https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html',
+    why:'The quote mark tries to end the search text, so the rest is read as a command. 1 always equals 1, so it could match every record. The fix is a parameterized query, which keeps text and commands apart.' },
+  { id:'nperm', letter:'E', title:'Too many keys', skill:'Reading file permissions',
+    story:'The website held. But on the Linux server, one file is open to everybody. In each line, r means read and w means write.',
+    evidence:'OWNER GROUP OTHERS\n rw-   r--   ---   catalog\n rw-   rw-   rw-   patrons\n rw-   ---   ---   backupkey',
+    ask:'Which file can anyone on the server change?', answer:'patrons',
+    hint:'Look under OTHERS. Which one has a w?',
+    src:'https://csrc.nist.gov/glossary/term/least_privilege',
+    why:'“Others” means every account on the server, and patrons lets them all write. Give people only the access their job needs. That’s called least privilege.' },
+  { id:'npatch', letter:'R', title:'What do we fix first?', skill:'Choosing what to patch',
+    story:'Three things need an update, and there’s time for one before the library opens. Scores go up to 10, and higher is worse.',
+    evidence:'A  score 9.8  spare PC, unplugged\n              no known attacks\nB  score 7.5  public website\n              attackers using it NOW\nC  score 5.3  office printer\n              no known attacks',
+    ask:'Which one goes first?', options:['A', 'B', 'C'], pick:1,
+    src:'https://www.cisa.gov/known-exploited-vulnerabilities',
+    why:'A score says how bad a hole could be, not whether anyone is using it. B is on the internet and under attack now. CISA keeps a public list of holes that attackers really use.' },
+  { id:'nback', letter:'T', title:'Bring it back', skill:'Choosing a backup',
+    story:'Oh no. At 01:40 on Tuesday, the catalog was locked by ransomware. Remember when our visitor first got in: Monday at 23:54.',
+    evidence:'A  Sunday  22:00  offline, tested\nB  Tuesday 00:30  offline, not tested\nC  Tuesday 02:00  online, won’t open',
+    ask:'Which backup do we trust?', options:['A', 'B', 'C'], pick:0,
+    src:'https://www.cisa.gov/back-government-data',
+    why:'A is from before the break-in, and somebody tested it. B may have the intruder’s files in it. A good habit is 3-2-1: three copies, on two kinds of storage, with one somewhere else.' },
+  { id:'nend', title:'Who was in the library?', skill:'Putting it all together',
+    story:'The sun is up and the library is safe. Our visitor left a note, locked with a keyword cipher. Your nine letters make two words. They’re the key, and good advice.',
+    evidence:'PLAIN   ABCDEFGHIJKLMNOPQRSTUVWXYZ\nSECRET  STAYLER___________________\n\nPBL HJQOL JIGX VSIPLY S GCTNSNX ASNY',
+    ask:'What does the note say?', answer:'THE MOUSE ONLY WANTED A LIBRARY CARD',
+    hint:'The words are STAY ALERT. Drop repeated letters to get STAYLER. Then fill the blanks with the unused letters in order: B, C, D, F and on to Z. Find each letter of the note in the SECRET row, and read the one above it.',
+    src:'https://csrc.nist.gov/pubs/sp/800/61/r3/final',
+    why:'A mouse! All that for a library card, and those are usually free. You spotted it, contained it, fixed it and recovered. Teams do those same jobs in real incidents. Now, about that mouse…' },
+];
+/* Each series is played in order, on its own. Ids are shared in one save, so they must differ. */
+const SERIES = [
+  { cases:CASES, icon:'🕵️', name:'The missing badge', intro:'A mystery in ten cases. Each one teaches a skill that real investigators use. You can play it all from the couch.', over:'Case closed. You know who did it.' },
+  { cases:NIGHT, icon:'🌙', name:'The Night Shift', intro:'Guard a town library until sunrise. Ten cases, in the order a real attack might unfold. You can play it all from the couch.', over:'The library is safe. You know who was in there.' },
+];
+const seriesOf = c => SERIES.find(s => s.cases.includes(c)), isFinale = c => !c.letter;
+const casePoints = c => isFinale(c) ? FINALE_POINTS : CASE_POINTS;
 const caseDone = id => !!Q.field.cases[id];
-const casesSolved = () => CASES.filter(c => caseDone(c.id)).length;
-const nextCase = () => CASES.find(c => !caseDone(c.id));
+const casesSolved = (list = CASES) => list.filter(c => caseDone(c.id)).length;
+const nextCase = (list = CASES) => list.find(c => !caseDone(c.id));
 const caseRight = (c, reply) => c.options ? reply === c.pick : normal(reply) === normal(c.answer);
 
 /* Career paths: goals that already count elsewhere, put in an order that builds a person.
@@ -110,32 +184,35 @@ const PATHS = [
 ];
 const stepsDone = p => p.steps.filter(s => s.ok()).length, pathDone = p => stepsDone(p) === p.steps.length;
 function storyPoints(){
-  return { cases:CASES.filter(c => caseDone(c.id)).reduce((n, c) => n + (c.id === 'finale' ? FINALE_POINTS : CASE_POINTS), 0), paths:PATHS.filter(pathDone).length * PATH_POINTS };
+  return { cases:SERIES.flatMap(s => s.cases).filter(c => caseDone(c.id)).reduce((n, c) => n + casePoints(c), 0), paths:PATHS.filter(pathDone).length * PATH_POINTS };
 }
 FIELD_BADGES.push(
   { icon:'🕵️', name:'On the case', how:'Solve your first case', ok:() => casesSolved() >= 1 },
   { icon:'🏅', name:'The golden badge', how:'Find out who took the golden badge', ok:() => caseDone('finale') },
+  { icon:'🌙', name:'Night owl', how:'Solve 5 Night Shift cases', ok:() => casesSolved(NIGHT) >= 5 },
+  { icon:'🌅', name:'Until sunrise', how:'Finish The Night Shift', ok:() => caseDone('nend') },
   ...PATHS.map(p => ({ icon:p.icon, name:p.name, how:'Finish the ' + p.name + ' path', ok:() => pathDone(p) })));
 
 /* ---- Page half ---- */
 const STORY_GO = { cases:() => showCases(), ping:() => askPing(), checkin:() => checkIn(), people:() => showPeople(), skills:() => showSkills(), ciphers:() => showCiphers(), landmarks:() => showLandmarks(), board:() => showBoard() };
-function showCases(){
-  screen('The missing badge', 'A mystery in ten cases. Each one teaches a skill that real investigators use. You can play it all from the couch.');
-  const next = nextCase();
-  CASES.forEach((c, i) => { const got = caseDone(c.id), pts = c.id === 'finale' ? FINALE_POINTS : CASE_POINTS;
+function showCases(s = SERIES[0]){
+  screen(s.name, s.intro);
+  const next = nextCase(s.cases);
+  s.cases.forEach((c, i) => { const got = caseDone(c.id), pts = casePoints(c);
     const b = fieldRow(`${i + 1}. ${got || c === next ? c.title : 'Sealed'}`, got ? '✓ ' + (c.letter || 'Closed') : c === next ? `+${pts}` : '🔒', got, () => showCase(c)); b.disabled = !got && c !== next; });
   row(miniButton('Back', openField));
 }
 function showCase(c, badges = []){
-  const got = caseDone(c.id), i = CASES.indexOf(c);
+  const got = caseDone(c.id), s = seriesOf(c), all = () => showCases(s);
   screen(c.title, c.story);
   const pre = document.createElement('pre'); pre.className = 'cipher evidence'; pre.tabIndex = 0; pre.setAttribute('aria-label', 'Evidence'); pre.textContent = c.evidence; questBody.appendChild(pre);
-  if (c.id === 'finale' && !got) fieldNote('Your letters: ' + CASES.map(x => x.letter).filter(Boolean).join(' '));
+  if (isFinale(c) && !got) fieldNote('Your letters: ' + s.cases.map(x => x.letter).filter(Boolean).join(' '));
   if (got){
     const d = document.createElement('div'); d.innerHTML = `<div class="qtag">Case closed · ${esc(c.skill)}${c.letter ? ` · your letter is ${c.letter}` : ''}</div>` + badgeHtml(badges); questBody.appendChild(d);
     fieldNote('Answer: ' + (c.options ? c.options[c.pick] : c.answer)); fieldNote(c.why);
-    const after = CASES[i + 1];
-    row(...(after ? [primary(miniButton('Next case', () => showCase(after)))] : [primary(miniButton('See my badge', showBadge))]), miniButton('All cases', showCases));
+    if (c.src){ const a = document.createElement('a'); a.href = c.src; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Read more at ' + new URL(c.src).hostname.replace(/^www\./, ''); fieldNote('').appendChild(a); }
+    const after = s.cases[s.cases.indexOf(c) + 1];
+    row(...(after ? [primary(miniButton('Next case', () => showCase(after)))] : [primary(miniButton('See my badge', showBadge))]), miniButton('All cases', all));
     return;
   }
   const ask = document.createElement('p'); ask.className = 'caseask'; ask.textContent = c.ask; questBody.appendChild(ask);
@@ -147,7 +224,7 @@ function showCase(c, badges = []){
   const say = (t, cls = 'fieldmsg') => { msg.className = cls; msg.textContent = t; };
   const go = () => { if (caseRight(c, guess.value)) close(); else say('Not yet. Look at the evidence again.'); };
   if (guess) guess.onkeydown = e => { if (e.key === 'Enter') go(); };
-  row(...(guess ? [primary(miniButton('Check', go))] : []), ...(c.hint ? [miniButton('Hint', () => say(c.hint, ''))] : []), miniButton('All cases', showCases));
+  row(...(guess ? [primary(miniButton('Check', go))] : []), ...(c.hint ? [miniButton('Hint', () => say(c.hint, ''))] : []), miniButton('All cases', all));
 }
 
 function showPaths(){

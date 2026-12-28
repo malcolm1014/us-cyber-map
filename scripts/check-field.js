@@ -1,6 +1,22 @@
 // Tests the real-world game: landmark data, check-in range, ciphers, points, badges and score cards.
 // Usage: node scripts/check-field.js   (exits 1 on any failure)
+// Runs as two processes, each taking half of the long per-landmark and per-state loops. FIELD_PARTS=1 runs it as one.
 const fs = require('fs'), vm = require('vm'), path = require('path'), dir = path.join(__dirname, '..');
+const PARTS = Math.max(1, +(process.env.FIELD_PARTS || Math.min(2, require('os').cpus().length))), PART = +(process.env.FIELD_PART || 0);
+if (process.env.FIELD_PART === undefined && PARTS > 1){ runParts(); return; }
+function runParts(){
+  const { fork } = require('child_process'), all = []; let left = PARTS, broke = false;
+  for (let k = 0; k < PARTS; k++){
+    const p = fork(__filename, { env:{ ...process.env, FIELD_PARTS:String(PARTS), FIELD_PART:String(k) } }); p.on('message', m => { all[k] = m; });
+    p.on('exit', code => { if (code || !all[k]) broke = true; if (--left) return;
+      if (all.filter(Boolean).length < PARTS){ console.log('FAIL a part of the check stopped early'); process.exit(1); }
+      const sum = f => all.reduce((t, m) => t + m[f], 0); report({ ...all[0], n:sum('n'), bad:sum('bad'), lonely:sum('lonely'), far:all.flatMap(m => m.far).sort((a, b) => b[0] - a[0]), trips:all.flatMap(m => m.trips) }); process.exit(broke || sum('bad') ? 1 : 0); });
+  }
+}
+function report({ n, bad, lonely, far, trips, tail }){
+  console.log('farthest first trips (miles):', far.slice(0, 6).map(x => x.join(' ')).join(', '), '| median', far[far.length >> 1][0], '| states that can finish within', [50, 100, 150, 200, 300, 999].map(m => m + ' mi: ' + trips.filter(t => t[0] === m).length).join(', '), '| over 100:', trips.filter(t => t[0] > 100).map(t => t[1]).sort().join(' '));
+  console.log(`field checks ${n} | failed ${bad} | ${tail[0]} | with nothing nearby ${lonely} | ${tail[1]}`);
+}
 const read = f => fs.readFileSync(path.join(dir, f), 'utf8'), html = read('index.html'), quest = read('quest.js'), top = f => { const t = read(f); return t.slice(0, t.indexOf('/* ---- Page half')); }, field = read('landmarks.js') + top('field.js') + '\n' + top('story.js') + '\n' + top('signal.js') + '\n' + top('trips.js') + '\n' + top('legends.js') + '\n' + top('daily.js') + '\n' + top('conday.js') + '\n' + top('pinglife.js'), cat = read('cat.js');
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw Error('not found: ' + a); return s.slice(i, j + b.length); };
 const c = { console, TextEncoder, TextDecoder, btoa, atob, Date };
@@ -8,12 +24,14 @@ const src = read('data.js') + '\n' + cut(html, 'const CERTS =', '\n};') + cut(ht
   + cut(html, 'function milesTo', '\n}') + '\n' + cut(html, 'function isVague', '}\n') + cut(html, 'function resourceId', '}\n')
   + "let TODAY_YMD = '2027-08-06'; const isPast = r => r.next < TODAY_YMD, looksInactive = () => false, CAT_LESSONS = Array.from({ length:26 }, (_, i) => ({ id:'l' + i }));" + 'const isOngoing = r => !!r.live, byId = new Map([...RESOURCES].reverse().map(r => [resourceId(r), r])), foundRows = () => [], beenRows = () => [], lessonsLearned = () => [], LESSON_POINTS = 5;\n'
   + field + '\nconst Q = { found:{}, been:{}, wins:{}, cat:{ learned:{} }, field:cleanField() }, BADGES = FIELD_BADGES;\n' + cut(quest, 'const points =', ';\n')
-  + 'globalThis.G = { nextFind, LANDMARK_HOURS, RESOURCES, LANDMARKS, CIPHERS, CERTS, CERT_GROUPS, CERT_INFO, DEGREES, PEOPLE, Q, points, fieldPoints, inRange, FIELD_BADGES, makeCard, readCard, cleanField, normal, levelFor, resourceId, isVague, certPoints, LANDMARK_SETS, MISSIONS, weeklyMissions, settleMissions, weekOf, nearbyFor, LEGENDS, legendChoices, legendPoints, legendsMet, dailyFor, dailyStreak, dailyWeeks, dailyPoints, SQUARES, cardFor, cardPoints, cardsPoints, cardLines, conCards, TRIPS, tripStops, tripMiles, tripCons, tripsDone, setDone, CLUES, SIGNAL_END, stampFits, usableStamps, looksInactive, clueNear, signalSpot, signalPoints, signalDone, CASES, PATHS, caseRight, casesSolved, pathDone, stepsDone, storyPoints, exactPin, setsDone, milesTo, setToday:d => { TODAY_YMD = d; } };';
+  + 'globalThis.G = { nextFind, LANDMARK_HOURS, RESOURCES, LANDMARKS, CIPHERS, CERTS, CERT_GROUPS, CERT_INFO, DEGREES, PEOPLE, Q, points, fieldPoints, inRange, FIELD_BADGES, makeCard, readCard, cleanField, normal, levelFor, resourceId, isVague, certPoints, LANDMARK_SETS, MISSIONS, weeklyMissions, settleMissions, weekOf, nearbyFor, LEGENDS, legendChoices, legendPoints, legendsMet, dailyFor, dailyStreak, dailyWeeks, dailyPoints, SQUARES, cardFor, cardPoints, cardsPoints, cardLines, conCards, TRIPS, tripStops, tripMiles, tripCons, tripsDone, setDone, CLUES, SIGNAL_END, stampFits, usableStamps, looksInactive, clueNear, signalSpot, signalPoints, signalDone, CASES, NIGHT, SERIES, PATHS, caseRight, casesSolved, pathDone, stepsDone, storyPoints, exactPin, setsDone, milesTo, setToday:d => { TODAY_YMD = d; } };';
 vm.runInNewContext(src, c); const G = c.G; let n = 0, bad = 0;
-const ok = (name, v) => { n++; if (!v){ bad++; console.log('FAIL', name); } };
+/* Shared checks run in every part but count once, in part 0. A failure always counts. */
+let mine = PART === 0; const ok = (name, v) => { if (mine) n++; if (!v){ bad++; console.log('FAIL', name); } };
+const split = (list, fn) => { const was = mine; mine = true; list.forEach((x, i) => { if (i % PARTS === PART) fn(x, i); }); mine = was; };
 const at = (o, acc = 20) => ({ lat:o.lat, lng:o.lng, accuracy:acc });
 ok('unique landmark ids', new Set(G.LANDMARKS.map(l => l.id)).size === G.LANDMARKS.length);
-G.LANDMARKS.forEach(l => {
+split(G.LANDMARKS, l => {
   ok(l.id + ' fields', l.name && /, [A-Z]{2}$/.test(l.city) && l.clue && l.about && l.tip && l.radius > 0 && l.radius <= 1.3 && G.LANDMARK_SETS[l.set] && l.lat > 18 && l.lat < 72 && l.lng < -66 && l.lng > -180);
   ok(l.id + ' stamps on the spot', G.inRange(at(l)).some(h => h.id === 'lm:' + l.id));
   ok(l.id + ' not from 2 miles', !G.inRange({ lat:l.lat + 2 / 69, lng:l.lng, accuracy:1600 }).some(h => h.id === 'lm:' + l.id));
@@ -34,19 +52,19 @@ const solve = { caesar:t => shift(t, () => 3), binary:t => t.split(' ').map(b =>
   mirror:t => [...t].reverse().join(''), nato:t => t.split(' ').map(w => w[0]).join(''), numbers:t => t.split(/[ /]+/).map(x => A[x - 1]).join(''), atbash:t => t.replace(/[A-Z]/g, ch => A[25 - A.indexOf(ch)]), rot13:t => shift(t, () => 13),
   rail:t => { const [a, b] = t.split(' '); return [...a].map((ch, i) => ch + (b[i] || '')).join(''); }, polybius:t => t.split(' ').map(p => A.replace('J', '')[(p[0] - 1) * 5 + +p[1] - 1]).join(''), xor:t => t.split(' ').map(h => String.fromCharCode(parseInt(h, 16) ^ 0x2A)).join(''), base64:t => atob(t), vigenere:t => shift(t, i => A.indexOf('PING'[i % 4])) };
 const kase = id => G.CASES.find(x => x.id === id), lessonIds = new Set([...cat.matchAll(/id:'([a-z0-9]+)'/g)].map(m => m[1]));
-G.CASES.forEach(x => ok('case ' + x.id, x.story && x.evidence && x.ask && x.why && x.skill && (x.options ? x.options.length === 3 && G.caseRight(x, x.pick) && [0, 1, 2].filter(i => G.caseRight(x, i)).length === 1 : G.caseRight(x, ' ' + x.answer.toLowerCase() + '. ') && !G.caseRight(x, '') && x.hint)));
+const everyCase = G.SERIES.flatMap(s => s.cases); everyCase.forEach(x => ok('case ' + x.id, x.story && x.evidence && x.ask && x.why && x.skill && (x.options ? x.options.length === 3 && G.caseRight(x, x.pick) && [0, 1, 2].filter(i => G.caseRight(x, i)).length === 1 : G.caseRight(x, ' ' + x.answer.toLowerCase() + '. ') && !G.caseRight(x, '') && x.hint)));
 ok('nine letters spell the key', G.CASES.map(x => x.letter || '').join('') === 'BECURIOUS');
 ok('finale decodes', G.normal(shift(kase('finale').evidence, i => A.indexOf('CURIOUS'[i % 7]))) === G.normal(kase('finale').answer));
 ok('hash case has one mismatch', (() => { const [a, b] = kase('hash').evidence.split('WHAT WE FOUND').map(t => Object.fromEntries([...t.matchAll(/^(\w+)\s+([0-9a-f]{24})$/gm)].map(m => [m[1], m[2]]))); const d = Object.keys(a).filter(k => a[k] !== b[k]); return Object.keys(a).length === 3 && d.length === 1 && d[0] === kase('hash').answer; })());
 ok('time case', new Date('2027-08-07T02:15:00Z').toLocaleString('en-US', { timeZone:'America/Los_Angeles', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' }).replace(/\s/g, ' ') === 'August 6 at 7:15 PM');
 ok('link case', ['A', 'B', 'C'].filter(k => new URL(kase('link').evidence.match(new RegExp(k + '\\s+(\\S+)'))[1]).hostname.endsWith('.example.com')).join() === kase('link').options[kase('link').pick]);
 ok('photo case is Phoebe', (() => { const p = G.LANDMARKS.find(l => l.id === 'phoebe'); return kase('photo').evidence.includes(p.lat + ' N') && kase('photo').evidence.includes(-p.lng + ' W'); })());
-ok('evidence uses reserved names only', G.CASES.every(x => (x.evidence.match(/\b[\w-]+\.(com|net|org)\b/g) || []).every(h => /^(example|examp1e)\./.test(h)) && (x.evidence.match(/\d+\.\d+\.\d+\.\d+/g) || []).every(h => /^(203\.0\.113|192\.0\.2|198\.51\.100)\./.test(h))));
+ok('evidence uses reserved names only', everyCase.every(x => (x.evidence.match(/\b[\w-]+\.(com|net|org)\b/g) || []).every(h => /^(example|examp1e)\./.test(h)) && (x.evidence.match(/\d+\.\d+\.\d+\.\d+/g) || []).every(h => /^(203\.0\.113|192\.0\.2|198\.51\.100)\./.test(h))));
 const pathText = cut(read('story.js'), 'const PATHS =', '\n];'), refs = (fn, set, what) => [...pathText.matchAll(new RegExp(fn + '\\(([^)]*)\\)', 'g'))].flatMap(m => m[1].match(/'[^']+'/g) || []).forEach(q => ok('path ' + what + ' ' + q, set.has(q.slice(1, -1))));
 refs('hasCert', new Set(Object.keys(G.CERTS)), 'cert'); refs('talked', new Set(G.PEOPLE.map(p => p.id)), 'person'); refs('learnedAll', lessonIds, 'lesson'); refs('cracked', new Set(G.CIPHERS.map(x => x.id)), 'cipher'); refs('caseDone', new Set(G.CASES.map(x => x.id)), 'case'); refs('setFound', new Set(Object.keys(G.LANDMARK_SETS)), 'collection'); refs('stampedKind', new Set(G.RESOURCES.map(x => x.category)), 'category');
 G.CIPHERS.forEach(x => ok('cipher ' + x.id + ' → ' + solve[x.id](x.text), G.normal(solve[x.id](x.text)) === G.normal(x.answer)));
 /* Road trips use real landmarks, once each, in a sensible driving order. */
-G.TRIPS.forEach(t => { const s = G.tripStops(t); ok('trip ' + t.id, s.every(Boolean) && new Set(t.stops).size === t.stops.length && s.length >= 4); const d = s.slice(1).map((l, i) => Math.round(G.milesTo(s[i], l))), swaps = s.slice(1, -1).some((_, i) => { const u = [...t.stops]; [u[i + 1], u[i + 2]] = [u[i + 2], u[i + 1]]; return G.tripMiles({ stops:u }) < G.tripMiles(t) * .9; }); ok('trip legs ' + t.id + ' ' + d.join('/'), Math.max(...d) <= 330); ok('trip order ' + t.id, !swaps); console.log('trip', t.id, d.join(' + '), '=', Math.round(G.tripMiles(t)), 'mi | cons', G.tripCons(t).map(o => o.r.name + ' ' + o.r.next).join('; ') || 'none'); });
+G.TRIPS.forEach(t => { const s = G.tripStops(t); ok('trip ' + t.id, s.every(Boolean) && new Set(t.stops).size === t.stops.length && s.length >= 4); const d = s.slice(1).map((l, i) => Math.round(G.milesTo(s[i], l))), swaps = s.slice(1, -1).some((_, i) => { const u = [...t.stops]; [u[i + 1], u[i + 2]] = [u[i + 2], u[i + 1]]; return G.tripMiles({ stops:u }) < G.tripMiles(t) * .9; }); ok('trip legs ' + t.id + ' ' + d.join('/'), Math.max(...d) <= 330); ok('trip order ' + t.id, !swaps); if (!PART) console.log('trip', t.id, d.join(' + '), '=', Math.round(G.tripMiles(t)), 'mi | cons', G.tripCons(t).map(o => o.r.name + ' ' + o.r.next).join('; ') || 'none'); });
 /* A collection finished before the second batch stays finished; an unfinished one does not. */
 const before = k => Object.fromEntries(G.LANDMARKS.filter(l => !l.batch && (l.was || l.set) === k).map(l => ['lm:' + l.id, { on:'x' }]));
 ok('old Vegas set kept', Object.keys(G.cleanField({ stamps:before('vegas') }).sets).join() === 'vegas'); ok('old odd set kept', Object.keys(G.cleanField({ stamps:before('odd') }).sets).join() === 'odd');
@@ -75,7 +93,7 @@ const grp = G.RESOURCES.find(r => r.category === 'meetup' && G.exactPin(r)); F.s
 G.settleMissions(); G.settleMissions(); ok('all three missions finish once', Object.keys(F.missions).length === 3 && G.fieldPoints().missions === 120);
 G.setToday('2027-08-10'); G.settleMissions(); ok('old progress does not count next week', Object.keys(F.missions).length === 3);
 G.FIELD_BADGES.filter(b => /Mission ready|Perfect week/.test(b.name)).forEach(b => ok('badge can be earned: ' + b.name, b.ok())); G.Q.found = {}; G.Q.cat.learned = {}; F.people = []; F.solved = {}; F.missions = {}; delete F.stamps[G.resourceId(grp)]; G.setToday('2026-12-24');
-let lonely = 0; G.LANDMARKS.forEach(l => { const near = G.nearbyFor(l), all = [...near.con, ...near.group, ...near.school]; if (!all.length) lonely++; ok(l.id + ' nearby list', near.landmark && all.length <= 6); });
+let lonely = 0; split(G.LANDMARKS, l => { const near = G.nearbyFor(l), all = [...near.con, ...near.group, ...near.school]; if (!all.length) lonely++; ok(l.id + ' nearby list', near.landmark && all.length <= 6); });
 const talk = cut(cat, 'const CAT_TALK =', '\n};'); vm.runInNewContext(talk + 'globalThis.T = CAT_TALK;', c); 
 { const g = read('greet.js'), Q2 = { run:null, cat:{ said:{}, quiet:false }, field:{ daily:{} } }, x = vm.createContext({ URLSearchParams, RESOURCES:G.RESOURCES, Q:Q2, CAT_MAX:210, TODAY_YMD:'2026-12-24', streak:0, isVague:G.isVague, looksInactive:() => false, fmtDates:() => 'Jan 30–Feb 2, 2027', plural:(k, one) => k + ' ' + one + (k === 1 ? '' : 's') });
   vm.runInContext('const dailyStreak = () => streak, savedSoon = () => null, pingAway = 9, pingNick = () => "Handshake", pingBook = () => ({ told:{ snack:1 } });\n' + top('pingself.js') + g.slice(0, g.indexOf('/* ---- Page half')) + '\nglobalThis.H = { tourLines, helloLines, nextCon, greetable };', x); const H = x.H, fine = v => v.length && v.every(l => l.t && l.t.length <= 210 && !/undefined|null|NaN/.test(l.t));
@@ -126,10 +144,10 @@ F.stamps['lm:mothman'] = { on:'x' }; const oddClue = G.CLUES.find(x => x.id === 
 F.signal.lock = { at:'lm:mothman', solved:'x' }; ok('landmark clue pays 100', G.signalPoints() - p0 === 100); const lib = G.RESOURCES.find(r => r.category === 'library'); F.stamps[G.resourceId(lib)] = { on:'x' };
 ok('a library fits the reading clue', G.usableStamps(G.CLUES.find(x => x.id === 'note')).length === 1); F.signal.note = { at:G.resourceId(lib), solved:'x' }; ok('local clue pays 40, and a check-in is used once', G.signalPoints() - p0 === 140 && !G.usableStamps(oddClue).length);
 /* From every state's landmark, each clue has somewhere local to go. */
-F.stamps = {}; const far = []; new Map(G.LANDMARKS.map(l => [l.city.slice(-2), l])).forEach((l, st) => G.CLUES.forEach(x => { const o = G.clueNear(x, l), d = Math.min(...[...o.lm, ...o.local].map(v => v.d)); far.push([Math.round(d), st + ' ' + x.id]); })); far.sort((a, b) => b[0] - a[0]);
+F.stamps = {}; const far = []; split([...new Map(G.LANDMARKS.map(l => [l.city.slice(-2), l]))], ([st, l]) => G.CLUES.forEach(x => { const o = G.clueNear(x, l), d = Math.min(...[...o.lm, ...o.local].map(v => v.d)); far.push([Math.round(d), st + ' ' + x.id]); })); far.sort((a, b) => b[0] - a[0]);
 /* Six clues need six different places. How far must a player near each state's landmark go to finish? */
 const homes = [...new Map(G.LANDMARKS.map(l => [l.city.slice(-2), l]))], trips = [], lmBy = new Map(G.LANDMARKS.map(l => ['lm:' + l.id, l])), rBy = new Map([...G.RESOURCES].reverse().map(r => [G.resourceId(r), r]));
-homes.forEach(([st, l]) => {
+split(homes, ([st, l]) => {
   const all = [...[...lmBy].map(([id, x]) => [id, G.milesTo(l, x)]), ...[...rBy].filter(([, r]) => r.category !== 'con' && G.exactPin(r) && !G.looksInactive(r)).map(([id, r]) => [id, G.milesTo(l, r)])].sort((a, b) => a[1] - b[1]);
   /* Play it: always go to the nearest place that opens a clue still sealed, as a real player would. */
   F.stamps = {}; F.signal = {}; let far = 0; const usable = new Set(G.CLUES.map(x => x.id));
@@ -143,12 +161,20 @@ homes.forEach(([st, l]) => {
 });
 ok('every state can finish within 200 miles', trips.every(t => t[0] <= 200));
 /* The places the page suggests must really open the clue. */
-homes.forEach(([st, l]) => G.CLUES.forEach(x => { const o = G.clueNear(x, l); ok('suggestions work ' + st + ' ' + x.id, o.local.length && o.local.every(v => G.stampFits(x, G.resourceId(v.r))) && o.lm.every(v => G.stampFits(x, 'lm:' + v.l.id))); }));
+split(homes, ([st, l]) => G.CLUES.forEach(x => { const o = G.clueNear(x, l); ok('suggestions work ' + st + ' ' + x.id, o.local.length && o.local.every(v => G.stampFits(x, G.resourceId(v.r))) && o.lm.every(v => G.stampFits(x, 'lm:' + v.l.id))); }));
 ok('Hilo is offered its own landmark', G.clueNear(G.CLUES.find(x => x.id === 'locker'), { lat:19.7, lng:-155.09 }).lm[0].l.id === 'imiloa');
 F.stamps = keep; G.CLUES.forEach(x => { F.signal[x.id] = { at:'lm:' + G.LANDMARKS.find(l => x.sets.includes(l.set)).id, solved:'x' }; }); F.signal.end = { solved:'x' }; ok('finished signal pays 800', G.signalPoints() === 800);
-G.PATHS.forEach(p => ok('path starts unfinished ' + p.id, !G.pathDone(p))); G.CASES.forEach(x => { F.cases[x.id] = 'x'; }); lessonIds.forEach(id => { G.Q.cat.learned[id] = 'x'; }); F.people.push({ kind:'newer' }); F.friends.push({ name:'a' });
+{ const night = id => G.NIGHT.find(x => x.id === id), key = [...new Set(G.NIGHT.map(x => x.letter || '').join(''))], row = [...key, ...[...A].filter(ch => !key.includes(ch))], end = night('nend');
+  ok('case ids are used once', new Set(everyCase.map(x => x.id)).size === everyCase.length && everyCase.every(x => /^[a-z0-9_-]{1,40}$/i.test(x.id)));
+  ok('night letters spell STAY ALERT', G.NIGHT.map(x => x.letter || '').join('') === 'STAYALERT'); ok('only the last case has no letter', G.SERIES.every(s => s.cases.every((x, i) => !x.letter === (i === s.cases.length - 1))));
+  const note = end.evidence.split('\n\n')[1]; ok('night note can be read', note.replace(/[A-Z]/g, ch => A[row.indexOf(ch)]) === end.answer && end.evidence.includes(key.join('') + '_'.repeat(26 - key.length)) && end.hint.includes(key.join('')));
+  const calls = {}; night('nbeat').evidence.split('\n').forEach(l => { const [t, who] = l.split(/ +/), [h, m, s] = t.split(':').map(Number); (calls[who] = calls[who] || []).push(h * 3600 + m * 60 + s); });
+  const even = Object.keys(calls).filter(w => new Set(calls[w].slice(1).map((t, i) => t - calls[w][i])).size === 1); ok('one computer keeps time', even.join() === night('nbeat').answer);
+  ok('one file is open to all', night('nperm').evidence.split('\n').slice(1).map(l => l.trim().split(/ +/)).filter(p => p[2].includes('w')).map(p => p[3]).join() === night('nperm').answer);
+  ok('every night case has a source', G.NIGHT.every(x => new URL(x.src).protocol === 'https:')); ok('evidence fits a phone', G.NIGHT.every(x => x.evidence.split('\n').every(l => l.length <= 45))); }
+G.PATHS.forEach(p => ok('path starts unfinished ' + p.id, !G.pathDone(p))); ['Night owl', 'Until sunrise'].forEach(x => ok('badge starts locked: ' + x, !G.FIELD_BADGES.find(b => b.name === x).ok())); everyCase.forEach(x => { F.cases[x.id] = 'x'; }); lessonIds.forEach(id => { G.Q.cat.learned[id] = 'x'; }); F.people.push({ kind:'newer' }); F.friends.push({ name:'a' });
 ['meetup', 'hamradio'].forEach(k => { F.stamps[G.resourceId(G.RESOURCES.find(r => r.category === k))] = { on:'x' }; });
-G.PATHS.forEach(p => ok('path can be finished ' + p.id, G.pathDone(p))); ok('story points', G.storyPoints().cases === 9 * 40 + 150 && G.storyPoints().paths === 200 * G.PATHS.length);
+G.PATHS.forEach(p => ok('path can be finished ' + p.id, G.pathDone(p))); ok('story points', G.storyPoints().cases === 2 * (9 * 40 + 150) && G.storyPoints().paths === 200 * G.PATHS.length);
 F.missions = { '3000:a':'x', '3000:b':'x', '3000:c':'x' }; ['Legend keeper', 'Hall of fame', 'Week streak', 'Puzzle regular', 'Three in a row', 'Did it all'].forEach(n => ok('badge starts locked: ' + n, !G.FIELD_BADGES.find(b => b.name === n).ok()));
 G.LEGENDS.forEach(l => { F.legends[l.id] = { on:'x', pts:30 }; }); ok('legends pay up to 960', G.legendPoints() === 960); for (let i = 1; i <= 30; i++) F.daily['2027-04-' + String(i).padStart(2, '0')] = 1; { const id = G.conCards()[0]; F.cards[id] = {}; G.cardFor(id).forEach(s => { F.cards[id][s.id] = 'x'; }); }
 F.pets = { a:100 }; for (let i = 0; i < 10; i++) F.finds[G.nextFind().id] = 'x';
@@ -157,4 +183,5 @@ const card = G.readCard('hi ' + G.makeCard('Zoë 🐱', G.points()) + ' bye'); o
 const raw = v => 'PING1.' + Buffer.from(JSON.stringify(v)).toString('base64url');
 [[1, 'x', -5, 0, 0, 0], [1, 'x', '<b>', 0, 0, 0], [1, '', 5, 0, 0, 0], [1, 'x', 1e99, 0, 0, 0], [2, 'x', 5, 0, 0, 0], { a:1 }].forEach((v, i) => ok('bad card ' + i, G.readCard(raw(v)) === null)); ok('junk card', G.readCard('hello') === null);
 ok('damaged save is repaired', JSON.stringify(G.cleanField({ stamps:[], people:'x', name:7 })) === JSON.stringify({ roster:2, sets:{}, trips:{}, stamps:{}, certs:{}, degrees:{}, solved:{}, missions:{}, cases:{}, signal:{}, legends:{}, hints:{}, daily:{}, cards:{}, people:[], friends:[], name:'7', wear:'', pets:{}, finds:{}, ping:{}, study:{} }));
-console.log('farthest first trips (miles):', far.slice(0, 6).map(x => x.join(' ')).join(', '), '| median', far[far.length >> 1][0], '| states that can finish within', [50, 100, 150, 200, 300, 999].map(m => m + ' mi: ' + trips.filter(t => t[0] === m).length).join(', '), '| over 100:', trips.filter(t => t[0] > 100).map(t => t[1]).join(' ')); console.log(`field checks ${n} | failed ${bad} | landmarks ${G.LANDMARKS.length} in ${new Set(G.LANDMARKS.map(l => l.city.slice(-2))).size} states | with nothing nearby ${lonely} | places you can check in ${exact} | cases ${G.CASES.length} | paths ${G.PATHS.length} | badges ${G.FIELD_BADGES.length} | ciphers ${G.CIPHERS.length} | certs ${Object.keys(G.CERTS).length}`); process.exit(bad ? 1 : 0);
+const out = { n, bad, lonely, far, trips, tail:[`landmarks ${G.LANDMARKS.length} in ${new Set(G.LANDMARKS.map(l => l.city.slice(-2))).size} states`, `places you can check in ${exact} | cases ${everyCase.length} | paths ${G.PATHS.length} | badges ${G.FIELD_BADGES.length} | ciphers ${G.CIPHERS.length} | certs ${Object.keys(G.CERTS).length}`] };
+if (process.send) process.send(out, () => process.exit(bad ? 1 : 0)); else { report(out); process.exit(bad ? 1 : 0); }

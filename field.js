@@ -206,7 +206,7 @@ function openField(){
   opt('🧩', 'Daily puzzle', Q.field.daily[TODAY_YMD] ? `Solved. ${plural(dailyStreak(), 'day')} in a row.` : dailyStreak() ? `Keep your ${dailyStreak()}-day streak going.` : 'A new one every day. It takes a minute.', showDaily);
   opt('🎯', 'This week’s missions', `${wk.filter(m => Q.field.missions[weekOf(TODAY_YMD) + ':' + m.id]).length} of 3 done. New ones every Monday.`, showMissions);
   fieldHead('Mysteries');
-  opt('🕵️', 'The missing badge', caseDone('finale') ? 'Case closed. You know who did it.' : `Case ${casesSolved() + 1} of ${CASES.length}: ${nextCase().title}`, showCases);
+  SERIES.forEach(x => { const c = nextCase(x.cases); opt(x.icon, x.name, c ? `Case ${x.cases.indexOf(c) + 1} of ${x.cases.length}: ${c.title}` : x.over, () => showCases(x)); });
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);
   fieldHead('Go places');
   opt('❓', 'Ask Ping', '“BSides near Tampa.” “What is phishing?” Ask in your own words.', () => showAsk());

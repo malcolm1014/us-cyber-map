@@ -16,15 +16,22 @@ const src=fs.readFileSync(dir+'/data.js','utf8')+'\n'+['ymd','parseISO'].map(n=>
 +'\n'+cat.slice(0,cat.indexOf('/* ---- Page half'))
 +`;globalThis.G={CAT_LESSONS,CAT_TALK,CAT_MAX,localLines,doorLines,lessonsLearned,RESOURCES,QUESTS,STYLES,BADGES,Q,doorsFor,clueFor:typeof clueFor==='undefined'?null:clueFor,stateStart,startStates,stateName,resourceId,byId,foundRows,styleScore,milesTo,CATEGORIES,linkedPlaces,looksInactive,isPast}`;
 const c={Math:M,console};vm.runInNewContext(src,c);const G=c.G;
+// Every game sets its own seed and starts with an empty logbook, so two processes can take turns: even games and odd games.
+const PART=process.env.PLAY_PART,PARTS=Math.min(2,require('os').cpus().length);
 const st=G.startStates(),games=[],said=[];
-for(let g=0;g<100;g++){seed=g*7919+17;
+const play=(from,by)=>{for(let g=from;g<100;g+=by){seed=g*7919+17;
  const quest=G.QUESTS[g%G.QUESTS.length],style=G.STYLES[Math.floor(g/G.QUESTS.length)%G.STYLES.length],k=st[(g*11)%st.length];
  G.Q.found={};G.Q.cat={learned:{},said:{},quiet:false};said.push(...G.localLines(G.stateStart(k)).map(l=>({g,...l})));const run={quest:quest.key,style:style.key,from:G.stateStart(k),stops:[]};const steps=[];const n=quest.steps?quest.steps.length:10;
  for(let i=0;i<n;i++){const t=Date.now(),d=G.doorsFor(run),here=run.stops.length?G.byId.get(run.stops[i-1]):run.from;if(!d.length){steps.push({dead:true});break}
   const pol=(g+Math.floor(g/G.QUESTS.length))%4,pick=pol===0?0:pol===1?Math.min(1,d.length-1):pol===2?d.length-1:Math.floor(rnd()*d.length);
   steps.push({ms:Date.now()-t,pick,doors:d.map(o=>({kind:o.kind,name:o.r.name,cat:o.r.category,city:o.r.city,st:o.r.st,d:Math.round(o.d),clue:o.clue||G.clueFor(o.r,style),next:o.r.next,score:G.styleScore(o.r,style),notes:(o.r.notes||'').length,when:o.r.when||''}))});
   const r=d[pick].r;const cl=G.doorLines(r,!run.stops.some(x=>G.byId.get(x).st===r.st));said.push(...cl.map(l=>({g,r:r.name,cat:r.category,...l})));cl.forEach(l=>{if(l.lesson)G.Q.cat.learned[l.lesson]='x'});run.stops.push(G.resourceId(r));G.Q.found[G.resourceId(r)]='x'}
- games.push({g,quest:quest.key,style:style.key,start:k,steps})}
+ games.push({g,quest:quest.key,style:style.key,start:k,steps})}};
+if(PART!==undefined){play(+PART,PARTS);process.send({games,said},()=>process.exit(0));return}
+const {fork}=require('child_process');
+Promise.all(Array.from({length:PARTS},(_,k)=>new Promise((done,fail)=>{let got;const p=fork(__filename,process.argv.slice(2),{env:{...process.env,PLAY_PART:String(k)}});p.on('message',m=>{got=m});p.on('exit',code=>code||!got?fail(Error('part '+k+' stopped early')):done(got))}))).then(all=>{
+games.push(...all.flatMap(x=>x.games));said.push(...all.flatMap(x=>x.said));games.sort((a,b)=>a.g-b.g);said.sort((a,b)=>a.g-b.g);
+if(games.length!==100||games.some((x,i)=>x.g!==i))throw Error('games are missing');
 fs.writeFileSync(process.argv[3],JSON.stringify(games));
 const D=games.flatMap(g=>g.steps.flatMap(s=>s.doors||[])),S=games.flatMap(g=>g.steps),P=games.flatMap(g=>g.steps.filter(s=>s.doors).map(s=>s.doors[s.pick]));
 const cnt=(a,f)=>Object.entries(a.reduce((o,x)=>(o[f(x)]=(o[f(x)]||0)+1,o),{})).sort((a,b)=>b[1]-a[1]);
@@ -45,3 +52,4 @@ const lines=[...said,...Object.values(G.CAT_TALK).flat(),...G.CAT_LESSONS.flatMa
 const taught=said.filter(l=>l.lesson),perGame=games.map(x=>taught.filter(l=>l.g===x.g).length);
 console.log('Ping: messages',said.length,'| bad',bad.length,'| lessons never reached',G.CAT_LESSONS.filter(l=>!taught.some(t=>t.lesson===l.id)).map(l=>l.id),'| lessons per game min',Math.min(...perGame),'avg',(perGame.reduce((a,b)=>a+b,0)/games.length).toFixed(1),'| quiet starts',said.filter(l=>/quiet around/.test(l.t)).length,'| cut short',said.filter(l=>/…$/.test(l.t)).length);
 if(bad.length){console.log(bad.slice(0,8));process.exitCode=1}
+}).catch(e=>{console.error(e);process.exit(1)});
