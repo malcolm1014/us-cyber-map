@@ -127,10 +127,80 @@ const NIGHT = [
     src:'https://csrc.nist.gov/pubs/sp/800/61/r3/final',
     why:'A mouse! All that for a library card, and those are usually free. You spotted it, contained it, fixed it and recovered. Teams do those same jobs in real incidents. Now, about that mouse…' },
 ];
+/* The third couch mystery: radio, phones and the machines behind the walls. Its nine letters are the key to a
+   column cipher, so no letter may repeat. */
+const LIGHT = [
+  { id:'lwifi', letter:'L', title:'Two harbors', skill:'Spotting a fake Wi-Fi network',
+    story:'The lighthouse at Old Point went dark last night, and nobody touched the switch. We’re starting at the harbor café. Its sign says the Wi-Fi is HarborCafe, and staff will give you the password.',
+    evidence:'NETWORK      PASSWORD?  SIGNAL\nHarborCafe   yes        medium\nHarborCafe   no         strong\nFerryCrew    yes        weak',
+    ask:'What should make you stop?', options:['There’s a second HarborCafe with no password', 'The ferry’s signal is weak', 'The café’s network wants a password'], pick:0,
+    src:'https://attack.mitre.org/techniques/T1557/004/',
+    why:'Anyone can give a network any name. A copy with a trusted name is called an evil twin, and it can sit between you and the internet. If you see two, ask the staff or use your phone’s own data.' },
+  { id:'lqr', letter:'A', title:'The sticker on the meter', skill:'Checking a QR code',
+    story:'The parking meter by the dock takes phone payments. Somebody has put a shiny new sticker over its QR code.',
+    evidence:'PRINTED ON THE METER\n  pay.example.com\n\nINSIDE THE STICKER’S CODE\n  pay.example.com.example.net',
+    ask:'How should we pay?', options:['Scan the sticker, because it’s newer', 'Type in the address printed on the meter', 'Scan the sticker and check the bank tomorrow'], pick:1,
+    src:'https://consumer.ftc.gov/consumer-alerts/2026/09/see-qr-code-parked-somewhere-dont-scan-ityet',
+    why:'The sticker’s address ends in example.net, so it isn’t the meter’s site. Scammers really do cover up codes on parking meters. Look at the address before you open it, or type the one you trust.' },
+  { id:'lvoice', letter:'M', title:'A voice you know', skill:'Checking who’s calling',
+    story:'The lighthouse keeper’s phone rang last night. It sounded exactly like her grandson.',
+    evidence:'“It’s me! I’m in trouble.\nI need the lamp room code\nright now. Don’t hang up,\nand don’t tell anyone.”',
+    ask:'What’s the best thing to do?', options:['Give him the code, since it’s his voice', 'Stay on the line until he calms down', 'Hang up and call the number you have for him'], pick:2,
+    src:'https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes',
+    why:'A computer can copy a voice from a short clip, so a voice isn’t proof. Hurry and secrecy are the warning signs. Call back on a number you already know. If he doesn’t answer, try someone close to him.' },
+  { id:'ldefault', letter:'P', title:'The password on the box', skill:'Finding a factory password',
+    story:'Three gadgets at Old Point are on the internet. The keeper wrote down who chose each password.',
+    evidence:'DEVICE     CHOSEN BY   LAST CHANGED\ndoorcam    keeper      March\ntidegauge  keeper      June\nlampcam    factory     never',
+    ask:'Which one would a stranger try first?', answer:'lampcam',
+    hint:'Which password might be the same on every one the factory made?',
+    src:'https://www.cisa.gov/news-events/alerts/2013/06/24/risks-default-passwords-internet',
+    why:'Factory passwords are often printed in manuals that anyone can find online, and one can open every device of that model. Change it before you plug a new gadget into the internet.' },
+  { id:'ldns', letter:'F', title:'Four answers', skill:'Checking a DNS answer',
+    story:'Computers look up a site’s number by its name. That’s called DNS. I asked four computers here to look up the same tide chart.',
+    evidence:'WHERE IS tide.example.com?\n\noffice   192.0.2.20\nradio    192.0.2.20\nkeeper   203.0.113.66\nkitchen  192.0.2.20',
+    ask:'Which computer is being sent somewhere else?', answer:'keeper',
+    hint:'Three of them agree. Who doesn’t?',
+    src:'https://attack.mitre.org/techniques/T1557/',
+    why:'If somebody changes the answer, you can type the right name and still land in the wrong place. Big sites sometimes give different answers on purpose, so ask the site’s owner before you blame anyone.' },
+  { id:'lgps', letter:'I', title:'The boat that jumped', skill:'Spotting false GPS',
+    story:'With the light out, the ferry had only its GPS map to go by. The ferry can’t go faster than 20 miles an hour.',
+    evidence:'TIME    MILES FROM THE DOCK\n20:00   2\n20:10   5\n20:20   8\n20:30   41\n20:40   44',
+    ask:'At what time did the map stop making sense?', answer:'20:30',
+    hint:'At 20 miles an hour, a boat goes a little over 3 miles in ten minutes. Which step is far too big?',
+    src:'https://www.cisa.gov/topics/risk-management/positioning-navigation-and-timing',
+    why:'No ferry goes 33 miles in ten minutes. A false signal can move a boat on the map while the real one is somewhere else. That’s called spoofing. Crews check GPS against radar and what they can see, like a lighthouse.' },
+  { id:'lorder', letter:'R', title:'Who gave the order?', skill:'Spotting a strange command',
+    story:'The lamp has a small computer called a controller. This one does what it’s told and never asks who’s talking. Only the lamp desk should give it orders.',
+    evidence:'22:01  lampdesk  READ  speed\n22:05  lampdesk  SET   speed 4\n22:09  giftshop  SET   lamp OFF\n22:12  lampdesk  READ  lamp',
+    ask:'Which computer had no business giving orders?', answer:'giftshop',
+    hint:'READ only looks. SET changes something. Who used SET and shouldn’t have?',
+    src:'https://attack.mitre.org/techniques/T1692/',
+    why:'The gift shop turned off the lighthouse! Many older machine controllers can’t check who sent a command. So defenders list the computers that should give orders, and set an alarm for any other.' },
+  { id:'lwall', letter:'S', title:'A wall in the right place', skill:'Splitting up a network',
+    story:'Why could the gift shop reach the lamp at all? The keeper drew three plans for a better network.',
+    evidence:'A  shop --- office --- lamp\n\nB  shop --- lamp\n   office --- FIREWALL --- internet\n\nC  shop --- internet\n   lamp desk --- FIREWALL --- lamp',
+    ask:'Which plan keeps the shop away from the lamp?', options:['A', 'B', 'C'], pick:2,
+    src:'https://attack.mitre.org/mitigations/M0930/',
+    why:'In C, no line joins the shop to the lamp, and a firewall checks what goes in. Splitting a network this way is called segmentation. Then trouble in one room doesn’t reach every room.' },
+  { id:'lsign', letter:'T', title:'The helpful update', skill:'Checking a signature',
+    story:'An email just brought an update for the lamp’s controller. That’s handy. Maybe too handy.',
+    evidence:'FILE       lamp-update.bin\nSENT BY    help@example.net\nSIGNED BY  unknown\n\nLAMP MAKER’S SITE  example.com',
+    ask:'Should we install it?', options:['No. Get it from the maker and check who signed it', 'Yes. Updates are always safe', 'Yes, but wait until the lamp is off'], pick:0,
+    src:'https://attack.mitre.org/mitigations/M0945/',
+    why:'Updates matter, but only real ones. A digital signature shows who made a file and that nobody changed it since. If it’s missing or unknown, don’t install it. Go to the maker’s own site.' },
+  { id:'lend', title:'Who turned out the light?', skill:'Putting it all together',
+    story:'The light is back on! Our visitor left a note in the lamp room, with its letters mixed up in columns. Your nine letters make two words. They’re the key, and the keeper’s first rule.',
+    evidence:'L A M P F I R S T\n_ _ _ _ _ _ _ _ _\n_ _ _ _ _ _ _ _ _\n_ _ _ _ _ _ _ _ _\n_ _ _ _ _ _ _ _ _\n\nSTNT EMDS POTT ATAE\nLLTH EEEE YTOA LHSR IWES',
+    ask:'What does the note say?', answer:'A SLEEPY LITTLE MOTH WANTED TO SEE THE STARS',
+    hint:'The words are LAMP FIRST. Take its letters in ABC order: A, F, I, L, M, P, R, S, T. The first group of four goes down the column under A, the next goes under F, and so on. Then read across the rows.',
+    src:'https://csrc.nist.gov/pubs/sp/800/82/r3/final',
+    why:'A moth! In 1947, engineers found a real one inside a Harvard computer and taped it into their log book. And the keeper’s right. When computers run real machines, keeping people safe comes first. Goodnight, little bug.' },
+];
 /* Each series is played in order, on its own. Ids are shared in one save, so they must differ. */
 const SERIES = [
   { cases:CASES, icon:'🕵️', name:'The missing badge', intro:'A mystery in ten cases. Each one teaches a skill that real investigators use. You can play it all from the couch.', over:'Case closed. You know who did it.' },
   { cases:NIGHT, icon:'🌙', name:'The Night Shift', intro:'Guard a town library until sunrise. Ten cases, in the order a real attack might unfold. You can play it all from the couch.', over:'The library is safe. You know who was in there.' },
+  { cases:LIGHT, icon:'🔦', name:'The Dark Lighthouse', intro:'A lighthouse went dark, and nobody touched the switch. Ten cases about Wi-Fi, phones, GPS and the computers that run machines. You can play it all from the couch.', over:'The light is on. You know who turned it off.' },
 ];
 const seriesOf = c => SERIES.find(s => s.cases.includes(c)), isFinale = c => !c.letter;
 const casePoints = c => isFinale(c) ? FINALE_POINTS : CASE_POINTS;
@@ -169,6 +239,7 @@ const PATHS = [
     { text:'Earn GCFE, GCFA, CHFI or EnCE', go:'skills', ok:() => hasCert('gcfe', 'gcfa', 'chfi', 'ence') } ] },
   { id:'signals', icon:'📡', name:'Signal chaser', line:'The air is full of messages.', steps:[
     { text:'Crack Dots and dashes and Radio voices', go:'ciphers', ok:() => cracked('morse', 'nato') },
+    { added:1, text:'Solve “Two harbors” and “The boat that jumped” in The Dark Lighthouse', go:'light', ok:() => caseDone('lwifi') && caseDone('lgps') },
     { text:'Learn Ping’s lesson on ham radio', go:'ping', ok:() => learnedAll('ham') },
     { text:'Check in at a ham radio club', go:'checkin', ok:() => stampedKind('hamradio') },
     { text:'Find a landmark in “Signals in the air”', go:'landmarks', ok:() => setFound('signals') >= 1 },
@@ -199,10 +270,12 @@ FIELD_BADGES.push(
   { icon:'🏅', name:'The golden badge', how:'Find out who took the golden badge', ok:() => caseDone('finale') },
   { icon:'🌙', name:'Night owl', how:'Solve 5 Night Shift cases', ok:() => casesSolved(NIGHT) >= 5 },
   { icon:'🌅', name:'Until sunrise', how:'Finish The Night Shift', ok:() => caseDone('nend') },
+  { icon:'⛵', name:'Harbor watch', how:'Solve 5 Dark Lighthouse cases', ok:() => casesSolved(LIGHT) >= 5 },
+  { icon:'🔦', name:'Keeper of the light', how:'Finish The Dark Lighthouse', ok:() => caseDone('lend') },
   ...PATHS.map(p => ({ icon:p.icon, name:p.name, how:'Finish the ' + p.name + ' path', ok:() => pathDone(p) })));
 
 /* ---- Page half ---- */
-const STORY_GO = { cases:() => showCases(), night:() => showCases(SERIES[1]), ping:() => askPing(), checkin:() => checkIn(), people:() => showPeople(), skills:() => showSkills(), ciphers:() => showCiphers(), landmarks:() => showLandmarks(), board:() => showBoard() };
+const STORY_GO = { cases:() => showCases(), night:() => showCases(SERIES[1]), light:() => showCases(SERIES[2]), ping:() => askPing(), checkin:() => checkIn(), people:() => showPeople(), skills:() => showSkills(), ciphers:() => showCiphers(), landmarks:() => showLandmarks(), board:() => showBoard() };
 function showCases(s = SERIES[0]){
   screen(s.name, s.intro);
   const next = nextCase(s.cases);
