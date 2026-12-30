@@ -47,6 +47,7 @@ statewide anchors are repeated here).
 | `landmarks.js` | Places for the real-world game, grouped into collections. Each must be real, open to the public and safe to stop at; run `node scripts/check-field.js` after editing |
 | `field.js` | The real-world game: GPS check-ins, photos, weekly missions, people, certs and degrees, ciphers, scoreboard. Location, photos and notes never leave the browser |
 | `story.js` | Five couch mysteries, The missing badge, The Night Shift, The Dark Lighthouse, The Runaway Robot and The Grand Whisker Hotel (ten cases each, teaching real skills), career paths, and the electronic badge. Evidence uses only reserved example names and addresses |
+| `terminal.js` | Ping's Terminal: twelve missions that teach real Linux commands on a pretend computer. Commands must act like GNU/Linux or say they can't; run `node scripts/check-terminal.js` after editing |
 | `signal.js` | The Lost Signal, a mystery whose six clues open with GPS check-ins. The numbers form a landmark's coordinates, so keep that landmark's pin in step |
 | `trips.js` | Road trips: landmarks in driving order, with the cons coming up near them |
 | `legends.js` | Guess-who cards about real pioneers. Facts need a source; recheck living people once a year |

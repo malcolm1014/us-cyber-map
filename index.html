@@ -871,6 +871,15 @@
   .cipher{ padding:14px; font:600 .95rem/1.6 var(--mono); color:var(--accent); background:#141B27; border:1px solid var(--line); border-radius:9px; overflow-wrap:anywhere; }
   .evidence{ margin:0 0 10px; font-size:.74rem; line-height:1.6; white-space:pre; overflow-x:auto; overflow-wrap:normal; } .evidence:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
   #questCard .caseask{ color:var(--text); font-weight:700; font-size:.88rem; } .casepick{ grid-template-columns:1fr; } .qopt:disabled{ opacity:.45; cursor:default; }
+  .term{ margin:0 0 8px; background:#05080D; border:1px solid var(--line); border-radius:9px; overflow:hidden; } .term:focus-within{ border-color:var(--accent); }
+  .termlog{ box-sizing:border-box; height:230px; margin:0; padding:10px 12px; overflow-y:auto; font:500 .76rem/1.55 var(--mono); color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere; overscroll-behavior:contain; } .termlog:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .termcmd{ color:var(--accent); } .termping{ color:var(--gold); }
+  .termline{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:8px 10px; border-top:1px solid var(--line); } .termline label{ flex:1 0 100%; font:600 .72rem var(--mono); color:var(--accent); overflow-wrap:anywhere; }
+  .termline input{ flex:1; min-width:0; min-height:40px; box-sizing:border-box; padding:8px 10px; font:500 16px var(--mono); color:var(--text); background:#141B27; border:1px solid var(--line); border-radius:8px; } .termline input:focus-visible{ outline:2px solid var(--accent); outline-offset:0; }
+  .termkeys{ display:grid; grid-template-columns:1.5fr repeat(8, 1fr); gap:4px; margin-bottom:8px; } .termkeys .minibtn{ min-width:0; padding:6px 0; text-align:center; font-family:var(--mono); }
+  #questCard p a{ color:var(--accent); } .termdone:focus{ outline:none; }
+  .termnew code{ padding:2px 6px; font:600 .76rem var(--mono); color:var(--accent); background:#141B27; border-radius:5px; }
+  @media (max-width:760px){ .termlog{ height:168px; } }
   .evidence.wrap{ white-space:pre-wrap; overflow-wrap:anywhere; }
   .clues{ margin:0 0 10px; padding-left:20px; color:var(--text); font-size:.86rem; line-height:1.55; } .clues li{ margin-bottom:6px; }
   .concard{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0 0 10px; }
@@ -2998,6 +3007,7 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferr
 <script src="landmarks.js"></script>
 <script src="field.js"></script>
 <script src="story.js"></script>
+<script src="terminal.js"></script>
 <script src="signal.js"></script>
 <script src="trips.js"></script>
 <script src="legends.js"></script>

@@ -71,8 +71,8 @@ function fieldPoints(){
   const people = sum(F.people, p => (PEOPLE.find(x => x.id === p.kind) || { pts:0 }).pts);
   const puzzles = CIPHERS.filter(c => F.solved[c.id]).length * CIPHER_POINTS;
   const sets = setsDone().length * SET_POINTS, missions = countOf(F.missions) * MISSION_POINTS;
-  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS, legends = legendPoints(), daily = dailyPoints(), cards = cardsPoints();
-  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, legends, daily, cards, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips + legends + daily + cards };
+  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS, legends = legendPoints(), daily = dailyPoints(), cards = cardsPoints(), terminal = termPoints();
+  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, legends, daily, cards, terminal, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips + legends + daily + cards + terminal };
 }
 const FIELD_BADGES = [
   { icon:'📍', name:'On the map', how:'Check in anywhere with GPS', ok:() => stampCount() >= 1 },
@@ -209,6 +209,8 @@ function openField(){
   fieldHead('Mysteries');
   SERIES.forEach(x => { const c = nextCase(x.cases); opt(x.icon, x.name, c ? `Case ${x.cases.indexOf(c) + 1} of ${x.cases.length}: ${c.title}` : x.over, () => showCases(x)); });
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);
+  fieldHead('Hands on');
+  opt('⌨️', 'Ping’s Terminal', termNext() ? `Mission ${TERM_MISSIONS.indexOf(termNext()) + 1} of ${TERM_MISSIONS.length}: ${termNext().title}. Type real Linux commands.` : 'You know who ordered the tuna. Come back and play.', showTerminal);
   fieldHead('Go places');
   opt('❓', 'Ask Ping', '“BSides near Tampa.” “What is phishing?” Ask in your own words.', () => showAsk());
   opt('📍', 'Send Ping to fetch', 'A con, a club, a CTF. Ping runs there on the map.', showFetch);
@@ -410,7 +412,7 @@ function showBoard(){
   const d = document.createElement('div');
   d.innerHTML = `<table class="board"><thead><tr><th>Player</th><th>Level</th><th>Check-ins</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td>${esc(r.name)}</td><td>${esc(levelFor(r.total)[1])}</td><td>${Number(r.stamps)}</td><td>${Number(r.total)}</td></tr>`).join('')}</tbody></table>`;
   questBody.appendChild(d);
-  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.trips} from road trips, ${p.legends} from legends, ${p.daily} from daily puzzles, ${p.cards} from con cards, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.paths} from career paths, ${total - p.total} from quests.`);
+  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.trips} from road trips, ${p.legends} from legends, ${p.daily} from daily puzzles, ${p.cards} from con cards, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.terminal} from Ping’s Terminal, ${p.paths} from career paths, ${total - p.total} from quests.`);
   fieldHead('Play with friends');
   fieldNote('Send a friend your score card, and paste theirs here. It holds your nickname, points, and check-in and badge counts. Scores run on trust, so play fair.');
   const name = field('Your nickname (skip your real name)', 24); name.value = F.name;
