@@ -531,6 +531,22 @@ const LANDMARK_HOURS = {
   pez:['Daily 10–5.', 'https://www.pez.com/visit_us'],
   hunley:['Weekends only: Sat 10–5, Sun 10–3.', 'https://www.hunley.org/weekend-tours/'],
   phaviation:['Daily 9–5.', 'https://www.pearlharboraviationmuseum.org/visit/plan-your-visit/'],
+  nvm:['Tue–Fri 10–5, Sat 10–6, Sun noon–5. Closed Monday.', 'https://nvmusa.org/visitor-information/'],
+  mopop:['Daily 10–5. Some dates differ.', 'https://www.mopop.org/plan-your-visit'],
+  ww1:['Labor Day to Memorial Day: Wed–Mon 10–5, closed Tuesday. Summer: daily 10–5.', 'https://www.theworldwar.org/plan-your-visit'],
+  biosphere:['Daily 9–4. Closed Thanksgiving and Christmas.', 'https://biosphere2.org/visit/tour-schedule-hours'],
+  nhphone:['Nov–Apr: Fri 10–4, Sat 10–2. May–Oct: Tue–Fri 10–4, Sat 10–2.', 'https://www.nhtelephonemuseum.org/'],
+  fabyan:['Closed until May 1, 2027. In season: Wed, Sat and Sun, 11–3.', 'https://www.ppfv.org/fabyan-villa-museum'],
+  mining:['Wed–Fri 10–3 in January. Other months differ.', 'https://miningmuseum.org/'],
+  ctsci:['Hours change by date.', 'https://ctsciencecenter.org/visit'],
+  aahom:['Tue–Sun 10–5. Closed most Mondays.', 'https://discoverscienceandnature.org/aahom/'],
+  bigriver:['Nov to Memorial Day weekend: weekdays 10–4, weekends 10–5.', 'https://www.rivermuseum.org/buy-tickets'],
+  benjerry:['Hours change by date.', 'https://www.benjerry.com/waterbury'],
+  dish:['Daily, about sunrise to sunset. Check for closures.', 'https://dish.stanford.edu/'],
+  amhistory:['Daily 10–5:30. Closed December 25.', 'https://americanhistory.si.edu/visit'],
+  postal:['Daily 10–5:30. Closed December 25.', 'https://postalmuseum.si.edu/plan-your-visit'],
+  carhenge:['Daily, dawn to dusk.', 'https://carhenge.com/'],
+  abita:['Daily 10–5.', 'https://abitamysteryhouse.com/'],
 };
 
 /* Finish a collection for a bonus. */
