@@ -8,7 +8,7 @@ const tourLines = small => [
     : 'Colors show the kind of place. Use the side panel to search, or to pick what you see. Its Explore tab has events by month and groups that go together.' },
   { t:'I live here, so I’ll follow you around. Stroke me for a purr, or tap me to ask, study or fetch. Too much cat? Tap me, then More, and you can turn off my sound or hide me.', mood:'happy' },
   { t:'It’s also a game! Tap Play and choose a quest. You’ll open mystery doors, and there’s a real place behind each one. You can do that from your couch.' },
-  { t:'Then take it outside. Check in at landmarks, cons and schools to earn points and badges. There’s also a daily puzzle, and six mysteries I need help with.' },
+  { t:'Then take it outside, and bring a friend. Check in at landmarks, cons and schools to earn points and badges. There’s also a daily puzzle, and six mysteries I need help with.' },
   { t:'Two tips. Dates and places change, so check the website before you travel. And your points stay in this browser, so make a backup code now and then.' },
   { t:'That’s the tour! You don’t need any experience. You belong here. What should we do first?', mood:'happy' } ];
 /* A con starting soon, to give returning visitors something new. */
@@ -19,11 +19,12 @@ function helloLines(){
   const lines = [{ t:first, mood:'happy' }], soon = con && `Coming up: ${con.name} in ${con.city}, ${fmtDates(con)}.`;
   const hey = awayLine(pingAway, TODAY_YMD), nick = pingNick(), told = recallLine(pingBook().told, TODAY_YMD);
   if (hey) lines.unshift({ t:(nick ? `${nick}! ` : '') + hey, mood:'happy' }); if (told && pingAway) lines.push({ t:told });
+  const next = journeyHello(TODAY_YMD); if (next) lines.splice(1, 0, { t:next });
   const mine = savedSoon(); if (mine) lines.splice(1, 0, { t:savedLine(mine), place:mine });
   if (soon && soon.length <= CAT_MAX && mine !== con) lines.push({ t:soon, place:con });
   return lines;
 }
-const greetable = search => !Q.cat.quiet && !Q.cat.said.nohello && !['pin', 'trail', 'net', 'play'].some(k => new URLSearchParams(search).has(k));
+const greetable = search => !Q.cat.quiet && !Q.cat.said.nohello && !['pin', 'trail', 'net', 'play', 'lm'].some(k => new URLSearchParams(search).has(k));
 
 /* ---- Page half ---- */
 function greet(tour){
@@ -49,3 +50,5 @@ if (greetable(OPENED_WITH)){
   greet(!Q.cat.said.tour);
   document.activeElement.blur();   // it opened by itself, so leave the keyboard at the top of the page
 }
+/* An invitation from a friend opens the riddle they picked. */
+{ const l = linkedLandmark(OPENED_WITH); if (l) openInvited(l); }

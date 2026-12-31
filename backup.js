@@ -29,7 +29,8 @@ function cleanSave(x){
       legends:pick(f.legends, goodKey, v => isObj(v) && goodDate(v.on) && LEGEND_POINTS.includes(v.pts) ? { on:v.on, pts:v.pts } : undefined),
       hints:pick(f.hints, goodKey, v => whole(v, 3) && v ? v : undefined), daily:pick(f.daily, k => goodDate(k) && k <= TODAY_YMD, () => 1),
       cards:pick(f.cards, goodPlace, v => pick(v, goodKey, dateOnly, 50)),
-      people:list(f.people).filter(p => PEOPLE.some(k => k.id === p.kind) && goodDate(p.on) && goodText(p.learned, 280)).slice(0, 2000).map(p => ({ kind:p.kind, who:goodText(p.who, 60), learned:goodText(p.learned, 280), on:p.on })),
+      people:list(f.people).filter(p => PEOPLE.some(k => k.id === p.kind) && goodDate(p.on) && goodText(p.learned, 280)).slice(0, 2000).map(p => ({ kind:p.kind, who:goodText(p.who, 60), learned:goodText(p.learned, 280), on:p.on, ...(isObj(p.next) && goodKey(goodText(p.next.what, 20)) && goodDate(p.next.by) ? { next:{ what:p.next.what, by:p.next.by, ...(goodDate(p.next.done) ? { done:p.next.done } : {}) } } : {}) })),
+      moments:pick(f.moments, goodPlace, v => isObj(v) && goodDate(v.on) && goodText(v.note, 600) ? { on:v.on, note:goodText(v.note, 600), ...(whole(v.with, 3) && v.with ? { with:v.with } : {}) } : undefined), plans:pick(f.plans, goodPlace, dateOnly),
       friends:list(f.friends).filter(p => goodText(p.name, 24).trim() && [p.total, p.places, p.stamps, p.badges].every(n => whole(n, 1e7))).slice(0, 50).map(p => ({ name:goodText(p.name, 24), total:p.total, places:p.places, stamps:p.stamps, badges:p.badges })),
       name:goodText(f.name, 24), wear:goodKey(goodText(f.wear, 20)) ? f.wear : '',
       pets:pick(f.pets, k => goodDate(k) && k <= TODAY_YMD, v => whole(v, CARE_DAILY) && v ? v : undefined), finds:dates(f.finds), ping:cleanPing(f.ping),
@@ -44,8 +45,12 @@ function mergePing(a, b){
   const goal = [a.goal, b.goal].filter(Boolean).sort()[0];
   return { ...(goal ? { goal } : {}), seed:old.seed, born:old.born, seen:a.seen > b.seen ? a.seen : b.seen, knows:a.seed === b.seed ? joinBy(a.knows, b.knows, firstDate) : old.knows, told:joinBy(a.told, b.told, Math.min) };
 }
+/* The same conversation in both saves: keep the one that got further. */
+const nextRank = p => p.next ? (p.next.done ? '2' : '1') + JSON.stringify(p.next) : '0', further = (p, q) => nextRank(p) > nextRank(q);
+/* Two different notes about one place are both kept. */
+const joinNotes = (x, y) => x.includes(y) ? x : y.includes(x) ? y : [x, y].sort().join(' / ').slice(0, 600);
 function mergeSaves(a, b){
-  const d = (x, y) => joinBy(x, y, firstDate), A = a.field, B = b.field, one = (x, y) => [...new Map([...x, ...y].map(p => [JSON.stringify([p.kind, p.who, p.learned, p.on]), p])).values()];
+  const d = (x, y) => joinBy(x, y, firstDate), A = a.field, B = b.field, one = (x, y) => { const m = new Map(); [...x, ...y].forEach(p => { const k = JSON.stringify([p.kind, p.who, p.learned, p.on]); if (!m.has(k) || further(p, m.get(k))) m.set(k, p); }); return [...m.values()]; };
   const worth = v => (v.solved ? 2 : 0) + (String(v.at).startsWith('lm:') ? 1 : 0);
   const pals = new Map(); [...A.friends, ...B.friends].forEach(p => { if (!pals.has(p.name) || pals.get(p.name).total < p.total) pals.set(p.name, p); });
   return { found:d(a.found, b.found), been:d(a.been, b.been), wins:d(a.wins, b.wins), favorites:[...new Set([...a.favorites, ...b.favorites])],
@@ -54,7 +59,7 @@ function mergeSaves(a, b){
       stamps:joinBy(A.stamps, B.stamps, (x, y) => ({ on:firstDate(x.on, y.on), ...(x.photo || y.photo ? { photo:1 } : {}) })),
       signal:joinBy(A.signal, B.signal, (x, y) => { const best = worth(y) > worth(x) ? y : x, note = best.note || x.note || y.note; return note ? { ...best, note } : best; }),
       legends:joinBy(A.legends, B.legends, (x, y) => y.pts > x.pts ? y : x), hints:joinBy(A.hints, B.hints, Math.max), daily:{ ...A.daily, ...B.daily },
-      cards:joinBy(A.cards, B.cards, d), people:one(A.people, B.people), friends:[...pals.values()].sort((x, y) => y.total - x.total).slice(0, 50), name:A.name || B.name, wear:A.wear || B.wear,
+      cards:joinBy(A.cards, B.cards, d), moments:joinBy(A.moments, B.moments, (x, y) => ({ on:firstDate(x.on, y.on), note:joinNotes(x.note, y.note), ...(x.with || y.with ? { with:Math.max(x.with || 0, y.with || 0) } : {}) })), plans:joinBy(A.plans, B.plans, (x, y) => x > y ? x : y), people:one(A.people, B.people), friends:[...pals.values()].sort((x, y) => y.total - x.total).slice(0, 50), name:A.name || B.name, wear:A.wear || B.wear,
       pets:joinBy(A.pets, B.pets, Math.max), finds:d(A.finds, B.finds), ping:mergePing(A.ping, B.ping),
       study:joinBy(A.study, B.study, (x, y) => y.b > x.b || y.b === x.b && y.on > x.on ? y : x) } };
 }
