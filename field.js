@@ -50,7 +50,7 @@ const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
   const sets = o(x.sets), trips = o(x.trips);
   if (x.roster !== 2) oldSets(o(x.stamps)).forEach(k => { sets[k] = sets[k] || 'earlier'; });
-  return { roster:2, sets, trips, paths:o(x.paths), ...(f && (x.oldPaths || !x.paths) ? { oldPaths:1 } : {}), stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping), study:o(x.study) };
+  return { roster:2, sets, trips, paths:o(x.paths), ...(f && (x.oldPaths || !x.paths) ? { oldPaths:1 } : {}), stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), moments:o(x.moments), plans:o(x.plans), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping), study:o(x.study) };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
@@ -71,8 +71,8 @@ function fieldPoints(){
   const people = sum(F.people, p => (PEOPLE.find(x => x.id === p.kind) || { pts:0 }).pts);
   const puzzles = CIPHERS.filter(c => F.solved[c.id]).length * CIPHER_POINTS;
   const sets = setsDone().length * SET_POINTS, missions = countOf(F.missions) * MISSION_POINTS;
-  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS, legends = legendPoints(), daily = dailyPoints(), cards = cardsPoints(), terminal = termPoints();
-  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, legends, daily, cards, terminal, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips + legends + daily + cards + terminal };
+  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS, legends = legendPoints(), daily = dailyPoints(), cards = cardsPoints(), terminal = termPoints(), journey = journeyPoints();
+  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, legends, daily, cards, terminal, journey, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips + legends + daily + cards + terminal + journey };
 }
 const FIELD_BADGES = [
   { icon:'📍', name:'On the map', how:'Check in anywhere with GPS', ok:() => stampCount() >= 1 },
@@ -206,6 +206,12 @@ function openField(){
   fieldHead('Today');
   opt('🧩', 'Daily puzzle', Q.field.daily[TODAY_YMD] ? `Solved. ${plural(dailyStreak(), 'day')} in a row.` : dailyStreak() ? `Keep your ${dailyStreak()}-day streak going.` : 'A new one every day. It takes a minute.', showDaily);
   opt('🎯', 'This week’s missions', `${wk.filter(m => Q.field.missions[weekOf(TODAY_YMD) + ':' + m.id]).length} of 3 done. New ones every Monday.`, showMissions);
+  fieldHead('Go together');
+  opt('💌', 'Plan a day out', openPlans().length ? `${plural(openPlans().length, 'plan')} made. Pick a place and invite someone.` : 'Pick a place, pick a day, and invite someone.', showOutings);
+  opt('🧊', 'Break the ice', 'A good first question, and an even better second one.', () => showIce());
+  opt('💬', 'People', `${plural(F.people.length, 'conversation')} logged. Learn from the community.`, showPeople);
+  opt('💛', 'Keep in touch', openTouches().length ? `${plural(openTouches().length, 'person', 'people')} to get back to.` : 'Turn a good conversation into a friend.', () => showTouches());
+  opt('📔', 'My story', storyLines().length ? 'The places, the people, and your trail on the map.' : 'It starts with one place or one hello.', showStory);
   fieldHead('Mysteries');
   SERIES.forEach(x => { const c = nextCase(x.cases); opt(x.icon, x.name, c ? `Case ${x.cases.indexOf(c) + 1} of ${x.cases.length}: ${c.title}` : x.over, () => showCases(x)); });
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);
@@ -220,7 +226,6 @@ function openField(){
   fieldHead('Build yourself');
   opt('📖', 'Learn with Ping', `${studyDue().length ? plural(studyDue().length, 'card') + ' ready for another look. ' : ''}Study cards, certs and a goal.`, showCoach);
   opt('🧭', 'Career paths', `${PATHS.filter(pathDone).length} of ${PATHS.length} finished. Choose who you want to become.`, showPaths);
-  opt('💬', 'People', `${plural(F.people.length, 'conversation')} logged. Learn from the community.`, showPeople);
   opt('🏛️', 'Legends', `${legendsMet()} of ${LEGENDS.length} met. Guess the people who built this world.`, showLegends);
   opt('📜', 'Certs and degrees', `${countOf(F.certs) + countOf(F.degrees)} earned. Your real skills count.`, showSkills);
   opt('🔐', 'Ciphers', `${countOf(F.solved)} of ${CIPHERS.length} solved. Check-ins unlock more.`, showCiphers);
@@ -236,7 +241,7 @@ function openField(){
 function showMissions(){
   settleMissions(); saveQuest();
   screen('This week’s missions', `One to do at home, one with people, and one outside. Each is worth ${MISSION_POINTS} points. They change on Monday.`);
-  const go = { doors:pickQuest, cipher:showCiphers, lessons:askPing, talk:showPeople, newer:showPeople, organizer:showPeople, teacher:showPeople };
+  const go = { doors:pickQuest, cipher:showCiphers, lessons:askPing, talk:showPeople, newer:showPeople, organizer:showPeople, teacher:showPeople, touch:() => showTouches(), moment:showStory };
   weeklyMissions().forEach(m => { const got = !!Q.field.missions[weekOf(TODAY_YMD) + ':' + m.id]; fieldRow(m.text, got ? '✓ Done' : m.goal > 1 ? `${Math.min(m.n(), m.goal)} of ${m.goal}` : `+${MISSION_POINTS}`, got, go[m.id] || checkIn); });
   fieldNote(`${plural(countOf(Q.field.missions), 'mission')} finished so far.`);
   row(miniButton('Back', openField));
@@ -287,6 +292,7 @@ function showStamp(id, badges = [], message = ''){
   questBody.appendChild(input);
   const shot = miniButton(s.photo ? 'Replace photo' : '📸 Take a photo', () => input.click()); if (!s.photo) primary(shot);
   row(shot, miniButton('Check in again', checkIn), miniButton('Back', openField));
+  offerMoment(id);
   offerClue(id);
   if (r && r.category === 'con'){ fieldHead('While you’re here'); fieldRow('🎟️ Your con card', `${ticks(id).filter(Boolean).length} of 9`, false, () => showConCard(id)); }
   if (l) showNearby(l);
@@ -341,7 +347,7 @@ function showLandmark(l){
   screen('Mystery in ' + l.city, '“' + l.clue + '”');
   const open = LANDMARK_HOURS[l.id]; if (open) fieldNote(`🕒 ${open[0]} Checked ${HOURS_CHECKED}, so confirm before you go.`);
   const tell = miniButton('Give me the answer', () => { tell.remove(); const a = document.createElement('div'); a.innerHTML = `<div class="qtag">${esc(l.name)}</div><p>${esc(l.about)}</p><p>${esc(l.tip)}</p>${open ? `<p><a style="color:var(--accent)" href="${esc(open[1])}" target="_blank" rel="noopener">Official site ↗</a></p>` : ''}`; questBody.insertBefore(a, buttons); });
-  const buttons = row(primary(miniButton('📍 I’m here', checkIn)), tell, miniButton('All landmarks', showLandmarks));
+  const buttons = row(primary(miniButton('📍 I’m here', checkIn)), miniButton('💌 Go with someone', () => showPlan('lm:' + l.id)), tell, miniButton('All landmarks', showLandmarks));
   setLine(l); showNearby(l);
   drawLandmarks(); fitQuest([[l.lat, l.lng]], 12);
 }
@@ -368,8 +374,8 @@ function logPerson(k){
   const who = field('Who was it? (optional)', 60), learned = field('What did you learn?', 280, 'textarea'), msg = fieldNote('Notes stay in this browser. They’re never part of your score card.');
   row(primary(miniButton(`Save · +${k.pts}`, () => {
     if (learned.value.trim().length < 10){ msg.textContent = 'Write a few words about what you learned first.'; msg.className = 'fieldmsg'; learned.focus(); return; }
-    const got = earn(() => { Q.field.people.push({ kind:k.id, who:who.value.trim(), learned:learned.value.trim(), on:TODAY_YMD }); });
-    showPeople(); showBadges(got);
+    const p = { kind:k.id, who:who.value.trim(), learned:learned.value.trim(), on:TODAY_YMD }, got = earn(() => { Q.field.people.push(p); });
+    pickTouch(p, got);
   })), miniButton('Back', showPeople));
 }
 
@@ -412,7 +418,7 @@ function showBoard(){
   const d = document.createElement('div');
   d.innerHTML = `<table class="board"><thead><tr><th>Player</th><th>Level</th><th>Check-ins</th><th>Points</th></tr></thead><tbody>${rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td>${esc(r.name)}</td><td>${esc(levelFor(r.total)[1])}</td><td>${Number(r.stamps)}</td><td>${Number(r.total)}</td></tr>`).join('')}</tbody></table>`;
   questBody.appendChild(d);
-  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.trips} from road trips, ${p.legends} from legends, ${p.daily} from daily puzzles, ${p.cards} from con cards, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.terminal} from Ping’s Terminal, ${p.paths} from career paths, ${total - p.total} from quests.`);
+  fieldNote(`Yours: ${p.places} from places, ${p.skills} from certs and degrees, ${p.people} from people, ${p.puzzles} from ciphers, ${p.sets} from collections, ${p.trips} from road trips, ${p.legends} from legends, ${p.daily} from daily puzzles, ${p.cards} from con cards, ${p.journey} from looking closer and keeping in touch, ${p.missions} from missions, ${p.cases + p.signal} from mysteries, ${p.terminal} from Ping’s Terminal, ${p.paths} from career paths, ${total - p.total} from quests.`);
   fieldHead('Play with friends');
   fieldNote('Send a friend your score card, and paste theirs here. It holds your nickname, points, and check-in and badge counts. Scores run on trust, so play fair.');
   const name = field('Your nickname (skip your real name)', 24); name.value = F.name;

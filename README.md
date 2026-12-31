@@ -53,6 +53,7 @@ statewide anchors are repeated here).
 | `legends.js` | Guess-who cards about real pioneers. Facts need a source; recheck living people once a year |
 | `daily.js` | A puzzle a day, made from the date |
 | `conday.js` | The 3 by 3 card that opens when you check in at a con |
+| `journey.js` | Before, during and after a visit: plan a day and invite someone, look closer, break the ice, keep in touch, and My story. `?lm=<code>` opens a riddle a friend sent |
 | `backup.js` | Backup codes. New kinds of saved progress must be added to `cleanSave` and `mergeSaves`, or they won't be backed up; run `node scripts/check-backup.js` |
 | `greet.js` | Ping's tour on the first visit and hello after that. Update the tour when the map or game changes |
 | `ping3d.js` | 3D Ping: poses, dances, outfits, and where Ping goes on the page. Plain WebGL, no library |

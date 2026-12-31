@@ -886,6 +886,9 @@
   .consq{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; min-height:104px; padding:8px 4px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:.7rem; line-height:1.3; text-align:center; cursor:pointer; overflow-wrap:anywhere; }
   .consq span:first-child{ font-size:1.25rem; } .consq.got{ background:var(--accent); border-color:var(--accent); color:#06120C; font-weight:700; } .consq:focus-visible{ outline:2px solid #FFC53D; outline-offset:2px; }
   .ebadge{ display:block; width:min(100%, 270px); height:auto; margin:6px auto 10px; }
+  .look{ display:flex; gap:10px; margin:10px 0; padding:10px 12px; font-size:.84rem; line-height:1.45; background:rgba(255,197,61,.07); border-left:3px solid var(--gold); border-radius:0 9px 9px 0; } .look b{ color:var(--gold); }
+  .storyline{ display:flex; gap:10px; align-items:flex-start; width:100%; padding:10px 2px; background:none; border:none; border-bottom:1px solid var(--line); color:var(--text); font:500 .82rem var(--sans); text-align:left; overflow-wrap:anywhere; } .storyline > span:nth-child(2){ flex:1; min-width:0; } .storyline b{ display:block; } .storyline b + span{ color:var(--muted); }
+  .storyline img{ width:56px; height:56px; object-fit:cover; border-radius:8px; } button.storyline{ cursor:pointer; } button.storyline:hover{ border-color:var(--accent); } button.storyline:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
   .stampshot{ display:block; max-width:100%; max-height:240px; margin:8px 0 12px; border-radius:9px; }
   .lmpin{ width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:#070B12; color:var(--gold); border:2px solid var(--gold); font:700 15px var(--sans); cursor:pointer; } .lmpin.got{ background:var(--gold); color:#070B12; }
   .board{ width:100%; border-collapse:collapse; font-size:.78rem; margin-bottom:10px; font-variant-numeric:tabular-nums; } .board th{ font-weight:600; color:var(--muted); }
@@ -3013,6 +3016,7 @@ window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferr
 <script src="legends.js"></script>
 <script src="daily.js"></script>
 <script src="conday.js"></script>
+<script src="journey.js"></script>
 <script src="backup.js"></script>
 <script src="pinglife.js"></script>
 <script src="pingstudy.js"></script>

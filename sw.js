@@ -21,6 +21,7 @@ const SHELL_FILES = [
   './legends.js',
   './daily.js',
   './conday.js',
+  './journey.js',
   './backup.js',
   './greet.js',
   './ping3d.js',
@@ -79,7 +80,7 @@ function isTileRequest(url){
 function isShellRequest(url){
   if (url.origin !== self.location.origin) return false;
   const last = url.pathname.split('/').pop();
-  return ['', 'index.html', 'data.js', 'cat.js', 'landmarks.js', 'field.js', 'story.js', 'terminal.js', 'signal.js', 'trips.js', 'legends.js', 'daily.js', 'conday.js', 'backup.js', 'greet.js', 'ping3d.js', 'pingmind.js', 'pinglife.js', 'pingself.js', 'pingstudy.js', 'pingguide.js', 'pinghelp.js', 'quest.js', 'regions.js', 'terrain.js', 'manifest.json', 'version.json'].includes(last);
+  return ['', 'index.html', 'data.js', 'cat.js', 'landmarks.js', 'field.js', 'story.js', 'terminal.js', 'signal.js', 'trips.js', 'legends.js', 'daily.js', 'conday.js', 'journey.js', 'backup.js', 'greet.js', 'ping3d.js', 'pingmind.js', 'pinglife.js', 'pingself.js', 'pingstudy.js', 'pingguide.js', 'pinghelp.js', 'quest.js', 'regions.js', 'terrain.js', 'manifest.json', 'version.json'].includes(last);
 }
 
 /* Returns the versioned-file key ('./data.js' or './regions.js') if this
