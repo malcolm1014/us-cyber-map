@@ -95,8 +95,8 @@ expired-date flagging.
 
 `EVENT_TRAILS` and `COMMUNITIES` at the bottom of `data.js` define the
 connected events and networks. They refer to rows by exact name, and
-`node scripts/validate.js` fails if a name no longer matches. After any
-edit to `data.js`, run `node scripts/gen-version.js`.
+`node scripts/validate.js` fails if a name no longer matches. After changing
+any file the page uses, run `node scripts/gen-version.js`.
 
 Entries with an empty `url` and a "verify" note are real, known community
 fixtures whose current web presence wasn't confirmed at sweep time —
@@ -111,3 +111,14 @@ Data sweep: **July 2026**. Verified 2026 dates at sweep time: DEF CON 34
 (Aug 6–9), Black Hat USA (Aug 1–6), HOPE 26 (Aug 14–16), GrrCON
 (Sept 24–25), Wild West Hackin' Fest Deadwood (Oct 7–9), SAINTCON
 (Oct 27–30), BSides Orlando (Sept 25–26).
+
+## When things go wrong
+
+- **Forgot `gen-version.js`?** Returning visitors keep the old files. `validate.js`, and GitHub's checks on every push, fail until it is run.
+- **Offline or a slow server:** `sw.js` keeps one complete, fingerprinted copy of the site and uses it. A damaged or half-updated copy is never stored.
+- **The map library's CDN is down:** a second CDN steps in. Both are pinned by checksum in `index.html`; change the version in all places, including `LIB_FILES` in `sw.js`.
+- **The page can't start:** visitors see a "Try again" screen, not a blank page.
+- **A bad row in `data.js`:** the page skips that row, and `validate.js` fails.
+- **A damaged save:** progress comes back from the last good copy.
+
+`node scripts/check-robust.js` tests all of these except the "Try again" screen and the second CDN. `node scripts/check-live.js` checks the live site, and GitHub runs it every Monday.

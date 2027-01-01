@@ -14,31 +14,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
 
-// version.json drives the service worker's skip-the-fetch cache gate for
-// data.js/regions.js — if it's stale (doesn't match the files' real
-// content), the SW will think nothing changed and keep serving OLD data
-// to visitors forever. This is a MUST-FIX, not a flag: exit nonzero.
-function checkVersionJson(root) {
-  const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 16);
-  const versionPath = path.join(root, 'version.json');
-  if (!fs.existsSync(versionPath)) {
-    console.log('\n!!! version.json is MISSING — run `node scripts/gen-version.js` before committing. !!!');
-    return false;
-  }
-  const version = JSON.parse(fs.readFileSync(versionPath, 'utf8'));
-  const realDataHash = sha256(path.join(root, 'data.js'));
-  const realRegionsHash = sha256(path.join(root, 'regions.js'));
-  let stale = [];
-  if (version.dataHash !== realDataHash) stale.push('data.js');
-  if (version.regionsHash !== realRegionsHash) stale.push('regions.js');
-  if (stale.length) {
-    console.log(`\n!!! version.json is STALE for: ${stale.join(', ')} — run \`node scripts/gen-version.js\` before committing, or visitors will keep getting OLD cached data from the service worker. !!!`);
-    return false;
-  }
-  return true;
-}
+// A stale version.json makes the service worker keep serving old files, so it fails the run.
+const { inSync } = require('./gen-version.js');
 
 function loadVars(relPath, ...names) {
   const src = fs.readFileSync(path.join(__dirname, '..', relPath), 'utf8').replace(/\bconst\b/g, 'var');
@@ -130,7 +108,21 @@ for (const c of COMMUNITIES) {
   }
 }
 
-const versionOk = checkVersionJson(path.join(__dirname, '..'));
+const versionOk = inSync();
+if (!versionOk) console.log('\n!!! version.json is OUT OF DATE: run `node scripts/gen-version.js` before committing, or visitors keep the old files. !!!');
+
+// Broken values the page would trip over: bad links, impossible dates, lists that aren't lists.
+let badValues = 0;
+const bad = (r, what) => { console.log('BAD VALUE:', r.name, '->', what); badValues++; };
+const realDate = v => /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+for (const r of RESOURCES) {
+  for (const k of ['url', 'cfpUrl', 'cftUrl', 'cfvUrl']) if (r[k]) { try { if (!/^https?:$/.test(new URL(r[k]).protocol)) bad(r, k); } catch { bad(r, `${k} ${r[k]}`); } }
+  for (const k of ['next', 'verified']) if (r[k] && !realDate(r[k])) bad(r, `${k} ${r[k]}`);
+  for (const k of ['topics', 'certs', 'talks', 'events']) if (r[k] !== undefined && !Array.isArray(r[k])) bad(r, `${k} is not a list`);
+  if (typeof r.lat !== 'number' || typeof r.lng !== 'number') bad(r, 'lat/lng is not a number');
+  if (!r.city) bad(r, 'no city');
+  if (![1, 2, 3, 4, 5].includes(r.region)) bad(r, `region ${r.region}`);
+}
 
 console.log('\n--- Summary ---');
 console.log('Total entries:', RESOURCES.length);
@@ -140,6 +132,7 @@ console.log('Bad categories:', badCategory);
 console.log('Missing required fields:', missingFields);
 console.log('Possible exact-duplicate entries:', dupeCoords);
 console.log('Broken connections:', badLinks);
+console.log('Bad values:', badValues);
 console.log('version.json in sync:', versionOk);
 
-if (!versionOk || badLinks) process.exit(1);
+if (!versionOk || badLinks || badValues || badState || badCategory || missingFields) process.exit(1);

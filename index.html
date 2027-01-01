@@ -31,14 +31,59 @@
 <meta name="twitter:description" content="5,000+ hacker cons, DEF CON groups, 2600 meetings, OWASP chapters, hackerspaces, ham radio clubs, cyber schools, library makerspaces, and gov hubs — free and mapped nationwide.">
 <meta name="twitter:image" content="https://malcolm1014.github.io/us-cyber-map/og-image.png">
 
-<!-- Leaflet + markercluster from CDN — no build tools, no API keys -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<!-- Safety net. Runs first and depends on nothing, so a failed download or a crash shows a way out, not a blank page. -->
+<script>
+window.uscm = (() => {
+  const broken = []; let started = false, settled = false, bar = null;
+  const ours = u => { try { return new URL(u, location.href).origin === location.origin; } catch(e){ return false; } };
+  window.addEventListener('error', e => {
+    if (settled) return;
+    const t = e.target, file = t && t.tagName === 'SCRIPT' ? t.src : e.filename;
+    if (file && ours(file)){ broken.push(file); console.warn('[map] failed while loading:', file, e.message || ''); }
+  }, true);
+  const button = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = go; b.style.cssText = 'font:inherit;font-weight:700;padding:10px 16px;margin:6px 8px 0 0;border:0;border-radius:8px;background:#4FD1FF;color:#070B12;cursor:pointer'; return b; };
+  /* A small message at the bottom. A new one replaces the old one. */
+  function note(text, action){
+    clear(); bar = document.createElement('div'); bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100000;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#101826;color:#E8EEF7;border:1px solid #33445E;font:14px/1.45 system-ui,sans-serif';
+    bar.append(text + ' '); if (action) bar.append(button(action[0], action[1])); bar.append(button('OK', clear)); document.body.appendChild(bar);
+  }
+  function clear(){ if (bar) bar.remove(); bar = null; }
+  /* Throw away the stored copy of the site, never the visitor's progress, and load it fresh. */
+  async function freshStart(){
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.unregister(); } catch(e){ /* none */ }
+    try { for (const k of await caches.keys()) if (k.startsWith('uscm-')) await caches.delete(k); } catch(e){ /* none */ }
+    location.reload();
+  }
+  function rescue(){
+    const d = document.createElement('div'); d.setAttribute('role', 'alert'); d.id = 'rescue';
+    d.style.cssText = 'position:fixed;inset:0;z-index:100001;overflow:auto;display:grid;place-items:center;padding:24px;background:#070B12;color:#E8EEF7;font:16px/1.5 system-ui,sans-serif';
+    const box = document.createElement('div'); box.style.maxWidth = '30em';
+    const h = document.createElement('h1'), t = document.createElement('p'); h.textContent = 'The map didn’t load'; h.style.fontSize = '24px';
+    t.textContent = navigator.onLine === false ? 'You’re offline, and this device has no complete copy of the map yet. Connect and try again.' : 'Part of the page didn’t arrive. Trying again usually fixes it. Your saved places and progress are kept either way.';
+    box.append(h, t, button('Try again', () => location.reload())); if (navigator.onLine !== false) box.append(button('Download a fresh copy', freshStart));
+    d.append(box); document.body.appendChild(d);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    settled = true;
+    if (!started) rescue(); else if (broken.length) note('The map works, but some extras didn’t load.', ['Reload', () => location.reload()]);
+  });
+  return { note, clear, started(){ started = true; } };
+})();
+</script>
 
+<!-- Leaflet + markercluster from CDN: no build tools, no API keys. The checksums refuse a changed file,
+     and a second CDN steps in if the first is down or blocked. -->
+<link rel="stylesheet" crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" onerror="this.onerror=null;this.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="></script>
+<script>window.L || document.write('<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="><\/script>');</script>
+<link rel="stylesheet" crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css" integrity="sha512-ENrTWqddXrLJsQS2A86QmvA17PkJ0GVm1bqj5aTgpeMAfDKN2+SIOLpKG8R/6KkimnhTb+VW5qqUHB/r1zaRgg==" onerror="this.onerror=null;this.integrity='sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=';this.href='https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css'">
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js" integrity="sha512-TiMWaqipFi2Vqt4ugRzsF8oRoGFlFFuqIi30FFxEPNw58Ov9mOy6LgC05ysfkxwLE0xVeZtmr92wVg9siAFRWA=="></script>
+<script>window.L && L.markerClusterGroup || document.write('<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg="><\/script>');</script>
+
+<!-- Fonts load on the side (media swap), so a slow font server can't hold up the map. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 
 <style>
   /* ============ DESIGN TOKENS ============ */
@@ -1066,6 +1111,7 @@
   <div id="nearBody"></div>
 </section>
 
+<noscript><p style="position:fixed;inset:auto 16px 16px;z-index:100001;padding:12px;background:#101826;color:#E8EEF7">This map needs JavaScript. Turn it on for this site, then reload.</p></noscript>
 <!-- Resource rows live in data.js; state-accurate region borders in regions.js. -->
 <script src="regions.js"></script>
 <script src="terrain.js"></script>
@@ -1413,23 +1459,25 @@ function flyToBounds(bounds, opts={}){
 /* Place names get their own pane, above whichever ground is showing. */
 map.createPane('maplabels').style.zIndex = 230;
 const TERRAIN_CREDIT = '© Esri, USGS, NOAA, GEBCO';
-const terrainDark = new TerrainLayer('dark', { attribution:TERRAIN_CREDIT, maxZoom:16 }), terrainLight = new TerrainLayer('light', { attribution:TERRAIN_CREDIT, maxZoom:16 });
 const esriBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-  attribution:'© Esri', maxZoom:16, maxNativeZoom:16
+  attribution:'© Esri', maxZoom:16, maxNativeZoom:16, crossOrigin:'anonymous'
 });
 const esriRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-  pane:'maplabels', attribution:'© Esri', maxZoom:16, maxNativeZoom:16
+  pane:'maplabels', attribution:'© Esri', maxZoom:16, maxNativeZoom:16, crossOrigin:'anonymous'
 });
 /* Light-mode counterpart to the dark tiles above — same provider (Esri),
    same keyless/free tier, same two-layer (base + labels) shape, so it needs
    no new attribution or credential management. Not added to the map by
    default; toggled in by the map-tools control below. */
 const esriLightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-  attribution:'© Esri', maxZoom:16, maxNativeZoom:16
+  attribution:'© Esri', maxZoom:16, maxNativeZoom:16, crossOrigin:'anonymous'
 });
 const esriLightRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-  pane:'maplabels', attribution:'© Esri', maxZoom:16, maxNativeZoom:16
+  pane:'maplabels', attribution:'© Esri', maxZoom:16, maxNativeZoom:16, crossOrigin:'anonymous'
 });
+/* Without terrain.js, the plain map stands in for the textured one. */
+const groundLayer = (look, plain) => typeof TerrainLayer === 'undefined' || !TerrainLayer ? L.tileLayer(plain._url, plain.options) : new TerrainLayer(look, { attribution:TERRAIN_CREDIT, maxZoom:16 });
+const terrainDark = groundLayer('dark', esriBase), terrainLight = groundLayer('light', esriLightBase);
 
 /* Place names: once a zoom settles, drop tiles left over from other zoom
    levels, which Leaflet otherwise keeps stretched (giant blurry letters)
@@ -1442,20 +1490,25 @@ function fallBackToOsmTiles(){
   fellBackToOsm = true;
   [esriBase, esriRef, esriLightBase, esriLightRef, terrainDark, terrainLight].forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution:'© OpenStreetMap contributors', maxZoom:19
+    attribution:'© OpenStreetMap contributors', maxZoom:19, crossOrigin:'anonymous'
   }).addTo(map);
   const themeBtn = document.getElementById('tileThemeToggle');
   if (themeBtn) themeBtn.hidden = true;   // nothing left to toggle between
   console.warn('[map] Esri basemap tiles failed repeatedly — switched to OpenStreetMap fallback.');
 }
 /* A handful of dropped requests is normal (flaky connection, one bad tile);
-   a run of failures means the provider itself is down. */
-[esriBase, esriRef, esriLightBase, esriLightRef].forEach(layer => layer.on('tileerror', () => {
-  if (++esriTileErrors > 8) fallBackToOsmTiles();
+   a run of failures with no success in between means the provider itself is
+   down. Being offline says nothing about the provider, and the tiles stored
+   on this device are Esri's, so never switch then. */
+const offline = () => navigator.onLine === false;
+[esriBase, esriRef, esriLightBase, esriLightRef].forEach(layer => layer.on('tileload', () => { esriTileErrors = 0; }).on('tileerror', () => {
+  if (!offline() && ++esriTileErrors > 8) fallBackToOsmTiles();
 }));
 /* If terrain keeps failing, try the plain map before giving up on Esri. */
 let terrainErrors = 0;
-[terrainDark, terrainLight].forEach(layer => layer.on('tileerror', () => { if (++terrainErrors > 8 && textured && !fellBackToOsm){ textured = false; drawTexture(); restyleRegions(); } }));
+[terrainDark, terrainLight].forEach(layer => layer.on('tileload', () => { terrainErrors = 0; }).on('tileerror', () => { if (!offline() && ++terrainErrors > 8 && textured && !fellBackToOsm){ textured = false; drawTexture(); restyleRegions(); } }));
+window.addEventListener('offline', () => uscm.note('You’re offline. Every place on the map still works, but parts of the background may be missing.'));
+window.addEventListener('online', () => { uscm.clear(); esriTileErrors = terrainErrors = 0; [terrainDark, terrainLight, esriBase, esriRef, esriLightBase, esriLightRef].forEach(l => { if (map.hasLayer(l)) l.redraw(); }); });
 
 /* ============ MAP TOOLS CONTROL (legend + light/dark tile toggle) ============ */
 const MapTools = L.Control.extend({
@@ -1668,6 +1721,20 @@ const clusters = L.markerClusterGroup({
   }
 });
 map.addLayer(clusters);
+
+/* One bad row in data.js must cost one pin, not the whole map. */
+function dropBadRows(rows){
+  const lists = ['topics', 'certs', 'talks', 'events']; let dropped = 0;
+  for (let i = rows.length - 1; i >= 0; i--){
+    const r = rows[i], text = v => typeof v === 'string' && v.trim() !== '';
+    if (!r || !text(r.name) || !text(r.city) || !text(r.st) || !Number.isFinite(r.lat) || !Number.isFinite(r.lng) || Math.abs(r.lat) > 90 || Math.abs(r.lng) > 180 || !CATEGORIES[r.category] || !REGIONS[r.region]){
+      console.warn('[map] skipped a bad row:', r && r.name); rows.splice(i, 1); dropped++; continue;
+    }
+    lists.forEach(k => { if (r[k] && !Array.isArray(r[k])) delete r[k]; });
+  }
+  return dropped;
+}
+dropBadRows(RESOURCES);
 
 /* Markers that share exact coordinates with siblings (~1,860 entries across
    385 addresses — orgs at the same building, campus, or shared address) get
@@ -1938,13 +2005,18 @@ let activeMonth = null;            // "YYYY-MM", or null for no month filter
    entry carries a real id. */
 const FAVORITES_KEY = 'uscm_favorites';
 const favorites = new Set((function loadFavorites(){
-  try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]"); }
+  try { const list = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]"); return Array.isArray(list) ? list.filter(id => typeof id === 'string') : []; }
   catch(e){ return []; }
 })());
 function saveFavorites(){
   try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites])); }
   catch(e){ /* private mode, etc — fine, just won't be remembered */ }
 }
+/* Saved places changed in another tab: take them in, so this tab can't undo them. */
+window.addEventListener('storage', e => {
+  if (e.key !== FAVORITES_KEY || !e.newValue) return;
+  try { const list = JSON.parse(e.newValue); if (!Array.isArray(list)) return; favorites.clear(); list.forEach(id => favorites.add(id)); refresh(); } catch(err){ /* keep ours */ }
+});
 function toggleFavorite(r, btn){
   const id = resourceId(r);
   const on = favorites.has(id);
@@ -3005,6 +3077,7 @@ installBtn.onclick = async () => {
   deferredInstallPrompt = null;
 };
 window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferredInstallPrompt = null; });
+uscm.started();
 </script>
 <script src="cat.js"></script>
 <script src="landmarks.js"></script>

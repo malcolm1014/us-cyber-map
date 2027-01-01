@@ -38,11 +38,36 @@ const STYLES = [
 const QUEST_KEY = 'uscm_quest';
 /* A few places are listed under two categories with one id. The first listing wins. */
 const byId = new Map([...RESOURCES].reverse().map(r => [resourceId(r), r]));
+/* The save, plus a copy from the last time it opened fine. If the save is ever damaged, the copy steps in
+   and the damaged text is set aside instead of being written over. */
+const QUEST_LAST = QUEST_KEY + '_last', QUEST_DAMAGED = QUEST_KEY + '_damaged';
+const plainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function parseQuest(text){
+  let x; try { x = JSON.parse(text || ''); } catch(e){ return null; }
+  if (!plainObj(x)) return null;
+  const o = v => plainObj(v) ? v : {}, c = o(x.cat);
+  return { ...x, found:o(x.found), been:o(x.been), wins:o(x.wins), run:plainObj(x.run) ? x.run : null, cat:{ quiet:false, ...c, learned:o(c.learned), said:o(c.said) }, field:cleanField(x.field) };
+}
 const Q = (() => {
-  const blank = { found:{}, been:{}, wins:{}, run:null }, cat = c => ({ learned:{}, said:{}, quiet:false, ...c });
-  try { const old = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}'); return { ...blank, ...old, cat:cat(old.cat), field:cleanField(old.field) }; } catch(e){ return { ...blank, cat:cat(), field:cleanField() }; }
+  const get = k => { try { return localStorage.getItem(k); } catch(e){ return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch(e){ /* full or private */ } };
+  const text = get(QUEST_KEY), good = parseQuest(text);
+  if (good) put(QUEST_LAST, text); else if (text) put(QUEST_DAMAGED, text);
+  return good || parseQuest(get(QUEST_LAST)) || { found:{}, been:{}, wins:{}, run:null, cat:{ learned:{}, said:{}, quiet:false }, field:cleanField() };
 })();
-function saveQuest(){ settleMissions(); try { localStorage.setItem(QUEST_KEY, JSON.stringify(Q)); } catch(e){ /* private mode — progress lasts for this visit only */ } }
+let saveWarned = false;
+function saveQuest(){
+  settleMissions();
+  try { localStorage.setItem(QUEST_KEY, JSON.stringify(Q)); saveWarned = false; }
+  catch(e){ /* full or private mode: progress lasts for this visit only, so say so once */
+    if (!saveWarned && typeof uscm !== 'undefined') uscm.note('This browser isn’t saving your progress. Make a backup code before you close the page.');
+    saveWarned = true;
+  }
+}
+/* Progress made in another tab: take it in, so this tab can't write over it. The quest open here stays. */
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', e => {
+  const theirs = e.key === QUEST_KEY && parseQuest(e.newValue); if (!theirs) return;
+  Object.assign(Q, theirs, { run:Q.run }); renderLogbook();
+});
 const foundRows = () => Object.keys(Q.found).map(id => byId.get(id)).filter(Boolean);
 const beenRows = () => Object.keys(Q.been).map(id => byId.get(id)).filter(Boolean);
 const uniq = list => new Set(list).size;
@@ -385,7 +410,7 @@ function renderLogbook(){
   /* Two taps to erase, since it can't be undone. */
   const wipe = miniButton('Reset progress', () => {
     if (!wipe.dataset.sure){ wipe.dataset.sure = '1'; wipe.textContent = 'Tap again to erase everything'; setTimeout(() => { delete wipe.dataset.sure; wipe.textContent = 'Reset progress'; }, 4000); return; }
-    Object.assign(Q, { found:{}, been:{}, wins:{}, run:null, cat:{ learned:{}, said:{}, quiet:false }, field:cleanField() }); wipePhotos(); saveQuest(); closeQuest();
+    Object.assign(Q, { found:{}, been:{}, wins:{}, run:null, cat:{ learned:{}, said:{}, quiet:false }, field:cleanField() }); wipePhotos(); [QUEST_LAST, QUEST_DAMAGED].forEach(k => { try { localStorage.removeItem(k); } catch(e){ /* nothing stored */ } }); saveQuest(); closeQuest();
   });
   foot.append(miniButton('Back up', () => { openQuest(); showBackup(); }), wipe); el.appendChild(foot);
 }

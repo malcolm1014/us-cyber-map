@@ -1,0 +1,30 @@
+name: Checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Files parse
+        run: for f in *.js scripts/*.js; do node --check "$f" || exit 1; done
+      - name: Data is valid and version.json is up to date
+        run: node scripts/validate.js
+      - name: All checks
+        run: |
+          failed=0
+          for f in scripts/check-*.js; do
+            case "$f" in */check-urls.js|*/check-live.js) continue;; esac
+            echo "== $f"; node "$f" || failed=1
+          done
+          exit $failed
+      - name: Play 100 quests
+        run: node scripts/play-quests.js . "$RUNNER_TEMP/games.json"

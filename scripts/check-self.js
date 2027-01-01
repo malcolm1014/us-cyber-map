@@ -32,6 +32,6 @@ ok('no guilt', ![...S.AWAY.flatMap(a => a[1]), ...S.DIARY_SOLO, ...S.PING_ASKS.f
 { const html = read('index.html'), files = [...html.matchAll(/<script src="([\w.-]+\.js)"><\/script>/g)].map(m => m[1]), inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]), where = {}, clash = [];
   [...files.map(x => [x, read(x)]), ...inline.map((t, i) => ['inline ' + i, t])].forEach(([file, t]) => new Set([...t.matchAll(/^(?:const|let|class|(?:async )?function) +([\w$]+)/gm)].map(m => m[1])).forEach(name => { if (where[name]) clash.push(`${name} in ${where[name]} and ${file}`); where[name] = file; }));
   ok('no name is used by two files: ' + clash.join(', '), files.includes('pingself.js') && !clash.length);
-  /* Each script must be both stored for offline use and served from that copy. */
-  const sw = read('sw.js'), stored = sw.slice(0, sw.indexOf('];')), served = sw.slice(sw.indexOf('function isShellRequest'), sw.indexOf('.includes(last)')); files.forEach(x => ok('works offline: ' + x, stored.includes(`'./${x}'`) && served.includes(`'${x}'`))); }
+  /* Each script must be stored for offline use. */
+  const sw = read('sw.js'), stored = sw.slice(0, sw.indexOf('];')); files.forEach(x => ok('works offline: ' + x, stored.includes(`'./${x}'`))); }
 console.log(`self checks ${n} | failed ${bad}`); process.exit(bad ? 1 : 0);

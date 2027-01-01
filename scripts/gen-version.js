@@ -1,43 +1,31 @@
-// Generates version.json: a tiny sidecar file with a content hash of data.js
-// and regions.js. The service worker fetches this (always no-store, it's
-// ~100 bytes) before deciding whether to bother re-downloading the big
-// files — if the hash it already has cached matches, it skips the network
-// fetch for data.js/regions.js entirely instead of blindly refetching
-// ~535KB/91KB gz every single visit.
+// Fingerprints every file the page needs, writes them to version.json and stamps BUILD in sw.js.
+// The service worker uses them to skip unchanged downloads and to refuse a broken or half-updated copy.
 //
-// This does NOT touch the no-store discipline for data.js/regions.js
-// themselves (still fetched network-first, no browser HTTP cache involved)
-// — it only adds a cheap pre-check using the service worker's own explicit
-// Cache Storage, which is author-controlled and not subject to the browser
-// HTTP-cache staleness bug that no-store was adopted to avoid. See sw.js.
-//
-// Run this any time data.js or regions.js changes, before committing —
-// same discipline as running validate.js before a push.
-//
-// Usage: node scripts/gen-version.js
+// Usage: node scripts/gen-version.js           after changing any file, before committing
+//        node scripts/gen-version.js --check   only says whether it is needed (used by validate.js)
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const root = path.join(__dirname, '..'), at = f => path.join(root, f);
+const hash = x => crypto.createHash('sha256').update(x).digest('hex').slice(0, 16);
+const STAMP = /const BUILD = '[0-9a-f]{16}';/;
 
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
-
-function sha256(filePath) {
-  const buf = fs.readFileSync(filePath);
-  return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
+function work(){
+  const sw = fs.readFileSync(at('sw.js'), 'utf8'); if (!STAMP.test(sw)) throw new Error('sw.js has no BUILD line');
+  const names = [...sw.match(/const SHELL_FILES = \[([\s\S]*?)\];/)[1].matchAll(/'(\.\/[^']+)'/g)].map(m => m[1]);
+  const files = Object.fromEntries(names.map(f => [f, hash(fs.readFileSync(at(f)))]));
+  const build = hash(JSON.stringify(files) + sw.replace(STAMP, ''));
+  return { sw:sw.replace(STAMP, `const BUILD = '${build}';`), same:sw.includes(`const BUILD = '${build}';`), version:{ build, dataHash:files['./data.js'], regionsHash:files['./regions.js'], files } };
 }
-
-const root = path.join(__dirname, '..');
-const dataHash = sha256(path.join(root, 'data.js'));
-const regionsHash = sha256(path.join(root, 'regions.js'));
-
-const version = {
-  dataHash,
-  regionsHash,
-  generated: new Date().toISOString(),
-};
-
-fs.writeFileSync(
-  path.join(root, 'version.json'),
-  JSON.stringify(version) + '\n'
-);
-
-console.log('Wrote version.json:', version);
+function inSync(){
+  const w = work(); let old = {}; try { old = JSON.parse(fs.readFileSync(at('version.json'), 'utf8')); } catch(e){ /* missing or broken */ }
+  return w.same && Object.keys(w.version).every(k => JSON.stringify(old[k]) === JSON.stringify(w.version[k]));
+}
+module.exports = { inSync };
+if (require.main === module){
+  if (inSync()) console.log('version.json and sw.js are up to date.');
+  else if (process.argv.includes('--check')){ console.log('OUT OF DATE: run `node scripts/gen-version.js`, or visitors keep the old files.'); process.exit(1); }
+  else {
+    const w = work(); fs.writeFileSync(at('sw.js'), w.sw);
+    fs.writeFileSync(at('version.json'), JSON.stringify({ ...w.version, generated:new Date().toISOString() }) + '\n');
+    console.log('Stamped build', w.version.build, 'over', Object.keys(w.version.files).length, 'files.');
+  }
+}
