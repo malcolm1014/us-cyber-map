@@ -931,6 +931,10 @@ window.uscm = (() => {
   .consq{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; min-height:104px; padding:8px 4px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--text); font:inherit; font-size:.7rem; line-height:1.3; text-align:center; cursor:pointer; overflow-wrap:anywhere; }
   .consq span:first-child{ font-size:1.25rem; } .consq.got{ background:var(--accent); border-color:var(--accent); color:#06120C; font-weight:700; } .consq:focus-visible{ outline:2px solid #FFC53D; outline-offset:2px; }
   .ebadge{ display:block; width:min(100%, 270px); height:auto; margin:6px auto 10px; }
+  .rolewho{ display:flex; gap:10px; align-items:center; margin:4px 0 8px; font-size:.84rem; line-height:1.35; } .rolewho b{ display:block; } .rolewho > span > span{ color:var(--gold); font-size:.76rem; }
+  .roleface{ flex:none; display:grid; place-items:center; width:44px; height:44px; font-size:1.5rem; border:1px solid var(--line); border-radius:50%; background:rgba(255,255,255,.05); }
+  #questCard .rolesays{ margin:0 0 12px; padding:11px 13px; color:var(--text); font-size:.92rem; line-height:1.5; border:1px solid var(--line); border-radius:4px 14px 14px 14px; background:rgba(255,255,255,.05); } #questCard .rolescene{ color:var(--text); font-size:.92rem; line-height:1.5; }
+  #questCard .roletag{ display:block; margin-bottom:3px; color:var(--gold); font-size:.72rem; } #questCard .qopt.chosen{ border-color:var(--gold); } .look.rolelog{ margin:6px 0; padding:8px 10px; font-size:.78rem; } .look.rolelog b{ display:block; color:var(--text); }
   .look{ display:flex; gap:10px; margin:10px 0; padding:10px 12px; font-size:.84rem; line-height:1.45; background:rgba(255,197,61,.07); border-left:3px solid var(--gold); border-radius:0 9px 9px 0; } .look b{ color:var(--gold); }
   .storyline{ display:flex; gap:10px; align-items:flex-start; width:100%; padding:10px 2px; background:none; border:none; border-bottom:1px solid var(--line); color:var(--text); font:500 .82rem var(--sans); text-align:left; overflow-wrap:anywhere; } .storyline > span:nth-child(2){ flex:1; min-width:0; } .storyline b{ display:block; } .storyline b + span{ color:var(--muted); }
   .storyline img{ width:56px; height:56px; object-fit:cover; border-radius:8px; } button.storyline{ cursor:pointer; } button.storyline:hover{ border-color:var(--accent); } button.storyline:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
@@ -3054,9 +3058,10 @@ refresh();
 
 /* ============ PWA: SERVICE WORKER + INSTALL PROMPT ============ */
 if ('serviceWorker' in navigator){
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('[pwa] service worker registration failed', e));
-  });
+  /* "load" waits for every map tile. On a slow connection that's too late, so start after a few seconds at most. */
+  let asked = false;
+  const keepOffline = () => { if (asked) return; asked = true; navigator.serviceWorker.register('sw.js').catch(e => console.warn('[pwa] service worker registration failed', e)); };
+  window.addEventListener('load', keepOffline); setTimeout(keepOffline, 4000);
 }
 /* The browser withholds its own install affordance in an unpredictable spot
    (an omnibox icon, a menu item) unless a page calls prompt() itself in
@@ -3090,6 +3095,7 @@ uscm.started();
 <script src="daily.js"></script>
 <script src="conday.js"></script>
 <script src="journey.js"></script>
+<script src="roleplay.js"></script>
 <script src="backup.js"></script>
 <script src="pinglife.js"></script>
 <script src="pingstudy.js"></script>

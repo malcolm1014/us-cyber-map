@@ -100,6 +100,7 @@ function storyLines(){
   Object.entries(F.stamps).forEach(([id, s]) => { const m = F.moments[id] || {}, p = placeOf(id); if (p) out.push({ on:s.on, icon:landmarkOf(id) ? '🗿' : p.category === 'con' ? '🎟️' : '📍', text:p.name + (m.with ? `, with ${['', 'a friend', 'family', 'someone new'][m.with]}` : ''), note:m.note || '', id }); });
   F.people.forEach(p => { const k = PEOPLE.find(x => x.id === p.kind); out.push({ on:p.on, icon:k ? k.icon : '💬', text:'Talked with ' + (p.who || (k ? k.name[0].toLowerCase() + k.name.slice(1) : 'someone')), note:p.learned }); if (p.next && p.next.done) out.push({ on:p.next.done, icon:'💛', text:'Kept in touch with ' + (p.who || 'someone you met'), note:'' }); });
   SERIES.forEach(s => { const end = F.cases[s.cases[s.cases.length - 1].id]; if (end) out.push({ on:end, icon:s.icon, text:'Solved ' + s.name, note:'' }); });
+  ROLES.forEach(s => Object.keys(s.ends).filter(e => endFound(s, e)).forEach(e => out.push({ on:roleSave().ends[endKey(s, e)], icon:s.icon, text:`Played ${s.name}: ${s.ends[e].name}`, note:'' })));
   return out.sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : 0);
 }
 /* What Ping says when you come back. Only one, and never a scolding. */

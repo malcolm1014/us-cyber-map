@@ -50,7 +50,7 @@ const cleanField = f => {
   const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, x = o(f);
   const sets = o(x.sets), trips = o(x.trips);
   if (x.roster !== 2) oldSets(o(x.stamps)).forEach(k => { sets[k] = sets[k] || 'earlier'; });
-  return { roster:2, sets, trips, paths:o(x.paths), ...(f && (x.oldPaths || !x.paths) ? { oldPaths:1 } : {}), stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), moments:o(x.moments), plans:o(x.plans), people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping), study:o(x.study) };
+  return { roster:2, sets, trips, paths:o(x.paths), ...(f && (x.oldPaths || !x.paths) ? { oldPaths:1 } : {}), stamps:o(x.stamps), certs:o(x.certs), degrees:o(x.degrees), solved:o(x.solved), missions:o(x.missions), cases:o(x.cases), signal:o(x.signal), legends:o(x.legends), hints:o(x.hints), daily:o(x.daily), cards:o(x.cards), moments:o(x.moments), plans:o(x.plans), role:{ name:String(o(x.role).name || '').slice(0, 24), strength:String(o(x.role).strength || ''), ends:o(o(x.role).ends), habits:o(o(x.role).habits) }, people:Array.isArray(x.people) ? x.people : [], friends:Array.isArray(x.friends) ? x.friends : [], name:String(x.name || '').slice(0, 24), wear:typeof x.wear === 'string' ? x.wear.slice(0, 20) : '', pets:o(x.pets), finds:o(x.finds), ping:o(x.ping), study:o(x.study) };
 };
 const stampCount = () => Object.keys(Q.field.stamps).length;
 const landmarkCount = () => LANDMARKS.filter(l => Q.field.stamps['lm:' + l.id]).length;
@@ -71,8 +71,8 @@ function fieldPoints(){
   const people = sum(F.people, p => (PEOPLE.find(x => x.id === p.kind) || { pts:0 }).pts);
   const puzzles = CIPHERS.filter(c => F.solved[c.id]).length * CIPHER_POINTS;
   const sets = setsDone().length * SET_POINTS, missions = countOf(F.missions) * MISSION_POINTS;
-  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS, legends = legendPoints(), daily = dailyPoints(), cards = cardsPoints(), terminal = termPoints(), journey = journeyPoints();
-  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, legends, daily, cards, terminal, journey, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips + legends + daily + cards + terminal + journey };
+  const { cases, paths } = storyPoints(), signal = signalPoints(), trips = tripsDone() * TRIP_POINTS, legends = legendPoints(), daily = dailyPoints(), cards = cardsPoints(), terminal = termPoints(), journey = journeyPoints(), roles = rolePoints();
+  return { places, skills, people, puzzles, sets, missions, cases, paths, signal, trips, legends, daily, cards, terminal, journey, roles, total:places + skills + people + puzzles + sets + missions + cases + paths + signal + trips + legends + daily + cards + terminal + journey + roles };
 }
 const FIELD_BADGES = [
   { icon:'📍', name:'On the map', how:'Check in anywhere with GPS', ok:() => stampCount() >= 1 },
@@ -212,6 +212,8 @@ function openField(){
   opt('💬', 'People', `${plural(F.people.length, 'conversation')} logged. Learn from the community.`, showPeople);
   opt('💛', 'Keep in touch', openTouches().length ? `${plural(openTouches().length, 'person', 'people')} to get back to.` : 'Turn a good conversation into a friend.', () => showTouches());
   opt('📔', 'My story', storyLines().length ? 'The places, the people, and your trail on the map.' : 'It starts with one place or one hello.', showStory);
+  fieldHead('Play a part');
+  opt('🎭', 'Step into a role', endsSeen() ? `${endsSeen()} of ${endsTotal()} endings found. Try a part again, and choose differently.` : 'Answer the call. Calm the clinic. Talk to the guard. What would you say?', showRoles);
   fieldHead('Mysteries');
   SERIES.forEach(x => { const c = nextCase(x.cases); opt(x.icon, x.name, c ? `Case ${x.cases.indexOf(c) + 1} of ${x.cases.length}: ${c.title}` : x.over, () => showCases(x)); });
   opt('🕊️', 'The Lost Signal', signalDone() ? 'You found Pong. Good work.' : `${cluesSolved()} of ${CLUES.length} clues found. This one happens at real places.`, showSignal);

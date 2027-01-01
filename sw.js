@@ -1,7 +1,7 @@
 /* Service worker: makes the map work offline and on bad connections.
    BUILD is stamped by `node scripts/gen-version.js`, which also lists every file's fingerprint in version.json.
    Run it after changing any file; GitHub's checks fail if you forget. */
-const BUILD = 'd586a766b19b4009';
+const BUILD = 'd954c69bf641a0b4';
 const SHELL_CACHE = `uscm-${BUILD}-shell`, TILE_CACHE = 'uscm-tiles', LIB_CACHE = 'uscm-lib-1';
 const TILE_MAX = 1500, VERSION_WAIT = 5000, FILE_WAIT = 15000;
 
@@ -22,6 +22,7 @@ const SHELL_FILES = [
   './daily.js',
   './conday.js',
   './journey.js',
+  './roleplay.js',
   './backup.js',
   './greet.js',
   './ping3d.js',
